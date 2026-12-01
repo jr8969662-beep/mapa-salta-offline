@@ -757,6 +757,10 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 .sug-item small{line-height:1.5}
 .f-info a{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark] .f-info a{color:#8fb6ff}
 .sug-item,.sug-item.esquina,.sug-item.direccion,.sug-item.historial{border-left:none!important}
+.em-item a{width:46px;height:46px;padding:0!important;display:flex;align-items:center;justify-content:center;color:var(--azul)!important}
+.em-item a .ui-i{width:20px;height:20px}.em-item .go{background:var(--azul)!important;width:46px;height:46px;padding:0!important}
+.em-item .t small .ui-i{width:13px;height:13px;vertical-align:-2px}
+.em-llamar a{border-radius:18px!important}
 @keyframes modalIn2{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes aparecer{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @keyframes subirAviso{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -3000,7 +3004,7 @@ function abrirEmergencias(){const cont=document.getElementById('emLista');cont.i
 const c=LUGARES.filter(l=>l.cat===cat).map(l=>({l,d:distA(l)})).sort((a,b)=>a.d-b.d)[0];if(!c)return;
 const l=c.l,num=l.tel?l.tel.split(/[;,\/]/)[0].replace(/[^\d+]/g,''):FALLBACK_TEL[cat][0];
 const div=document.createElement('div');div.className='em-item';
-div.innerHTML=`<span class="e">${e}</span><div class="t">${l.nombre}<small>${SING[cat]} más cercano · ${formatearDistancia(c.d)} · 🚶 ${minA(c.d)} · 🚗 ${minAuto(c.d)}</small></div><a href="tel:${num}">📞</a><button class="go">Ir</button>`;
+div.innerHTML=`${chipCat(cat,'e ico-chip')}<div class="t">${l.nombre}<small>${SING[cat]} más cercano · ${formatearDistancia(c.d)} · ${ui('pie')} ${minA(c.d)} · ${ui('auto')} ${minAuto(c.d)}</small></div><a href="tel:${num}" aria-label="Llamar">${ui('tel')}</a><button class="go">Ir</button>`;
 div.querySelector('.go').onclick=()=>{cerrarEmergencias();if(!posicionUsuario){abrirFicha(l);return}mostrarBotonIr(l.lat,l.lng,l.nombre);calcularRuta(posicionUsuario[0],posicionUsuario[1],l.lat,l.lng,l.nombre,false)};
 div.querySelector('.t').onclick=()=>{cerrarEmergencias();abrirFicha(l)};cont.appendChild(div)});
 if(!posicionUsuario)cont.insertAdjacentHTML('afterbegin','<div class="cerca-vacio-msg" style="padding:8px 0">Sin GPS todavía: se muestra lo más cercano al centro del mapa.</div>');
