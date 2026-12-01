@@ -761,6 +761,14 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 .em-item a .ui-i{width:20px;height:20px}.em-item .go{background:var(--azul)!important;width:46px;height:46px;padding:0!important}
 .em-item .t small .ui-i{width:13px;height:13px;vertical-align:-2px}
 .em-llamar a{border-radius:18px!important}
+.turno-tabs{display:flex;gap:6px;background:var(--bg-soft);padding:4px;border-radius:14px;margin:4px 0 10px}
+.turno-tabs button{flex:1;border:none;background:transparent;color:var(--text-muted);font:600 14px inherit;padding:9px;border-radius:10px;cursor:pointer}
+.turno-tabs button.activo{background:var(--bg);color:var(--text);box-shadow:0 2px 8px rgba(15,23,42,.12)}
+[data-theme=dark] .turno-tabs button.activo{background:#22304d}
+.turno-aviso{display:none;background:rgba(245,158,11,.14);color:var(--text);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:8px}
+#turnoLista{max-height:52vh;overflow-y:auto}
+.mk-turno{box-shadow:0 0 0 4px rgba(22,163,74,.3),0 3px 8px rgba(0,0,0,.35)}
+.chip-turno{border-color:rgba(22,163,74,.45)}
 @keyframes modalIn2{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes aparecer{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @keyframes subirAviso{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -787,7 +795,7 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 <button class="buscador-btn" id="btnLimpiar" title="Limpiar" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <button class="buscador-btn" id="btnVoz" title="Buscar por voz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
 </div>
-<div class="chips-rapidos" id="chipsRapidos"><button class="chip-r" data-cat="pharmacy"></button><button class="chip-r" data-cat="atm"></button><button class="chip-r" data-cat="supermarket"></button><button class="chip-r" data-cat="kiosco24"></button><button class="chip-r" data-cat="hospital"></button><button class="chip-r" data-cat="fuel"></button><button class="chip-r" data-cat="restaurant"></button><button class="chip-r" data-cat="cafe"></button></div>
+<div class="chips-rapidos" id="chipsRapidos"><button class="chip-r chip-turno" id="chipTurno"><span class="chip-r-ico ico-chip" style="--cc:#16a34a"><svg class="ico-cat" viewBox="0 0 24 24"><path d="m10.5 20.5-7-7a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7Z"/><path d="m8.5 8.5 7 7"/></svg></span><span>De turno</span></button><button class="chip-r" data-cat="pharmacy"></button><button class="chip-r" data-cat="atm"></button><button class="chip-r" data-cat="supermarket"></button><button class="chip-r" data-cat="kiosco24"></button><button class="chip-r" data-cat="hospital"></button><button class="chip-r" data-cat="fuel"></button><button class="chip-r" data-cat="restaurant"></button><button class="chip-r" data-cat="cafe"></button></div>
 <div class="sugerencias" id="sugerencias"></div>
 </div>
 
@@ -829,7 +837,7 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 </div>
 
 <div id="map"></div>
-<div class="ver-app" id="verApp">v85</div>
+<div class="ver-app" id="verApp">v86</div>
 <div class="aviso-ubicacion" id="aviso">Buscando tu ubicación...</div>
 <div class="aviso-medir" id="avisoMedir">📏 Tocá dos puntos en el mapa</div>
 <div class="velocimetro" id="velocimetro"><span class="num" id="velocidadNum">0</span> km/h</div>
@@ -849,6 +857,18 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 <button class="f-sec f-tile" id="fGuardar"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg></i><span>Guardar</span></button>
 </div>
 </div>
+<div class="modal-overlay" id="modalTurno"><div class="modal modal-emerg modal-turno" role="dialog" aria-labelledby="turnoTit">
+<div class="mo-head">
+<div class="mo-ico" style="background:rgba(22,163,74,.14)"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:#16a34a"><path d="m10.5 20.5-7-7a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7Z"/><path d="m8.5 8.5 7 7"/></svg></div>
+<div class="mo-tit"><h3 id="turnoTit">Farmacias de turno</h3><span id="turnoSub"></span></div>
+<button class="mo-x" onclick="cerrarTurnos()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div class="turno-tabs"><button id="turnoHoy" class="activo" onclick="mostrarTurnos(0)">Hoy</button><button id="turnoManana" onclick="mostrarTurnos(1)">Mañana</button></div>
+<div class="turno-aviso" id="turnoAviso"></div>
+<div id="turnoLista"></div>
+<button class="mo-btn mo-btn-pri" id="turnoMapa" onclick="verTurnosEnMapa()" style="margin-top:12px">Ver en el mapa</button>
+<p class="mo-nota">Fuente: cronograma oficial 2026 del Colegio de Farmacéuticos de Salta. El turno va de 8:30 a 8:30 del día siguiente. Ante la duda, llamá antes de ir.</p>
+</div></div>
 <div class="modal-overlay" id="modalEmerg"><div class="modal modal-emerg">
 <h3>Emergencias</h3>
 <div class="em-llamar"><a href="tel:911" class="em-911"><b>911</b><span>Policía</span></a><a href="tel:107" class="em-107"><b>107</b><span>Emergencias médicas</span></a><a href="tel:100" class="em-100"><b>100</b><span>Bomberos</span></a></div>
@@ -1553,7 +1573,7 @@ limpiarBusqueda();ultimaBusqueda=null;
 ['btnIr','btnCompartir','btnBus'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
 const pr=document.getElementById('panelRuta');if(!(pr&&pr.classList.contains('activo')))destinoActual=null}
 function ponerTextoBusqueda(t){try{input.value=t;btnLimpiar.style.display=t?'flex':'none'}catch(e){}}
-function borrarTodoBusqueda(){
+function borrarTodoBusqueda(){try{if(capaTurnos){map.removeLayer(capaTurnos);capaTurnos=null}}catch(e){}
 borrarTrazoBusqueda();
 try{if(lineaActiva)limpiarLinea()}catch(e){}
 try{if(cercaOn)detenerCerca()}catch(e){}
@@ -1841,6 +1861,45 @@ CAT_ICO.atm_saeta={c:'#0891b2',ic:'billete'};CAT_ICO.kiosco24={c:'#7c3aed',ic:'r
 function icoCat(cat){return CAT_ICO[cat]||{c:'#64748b',ic:'pin'}}
 function svgCat(cat,cls){const i=icoCat(cat);return `<svg class="${cls||'ico-cat'}" viewBox="0 0 24 24" aria-hidden="true">${ICO_P[i.ic]}</svg>`}
 function chipCat(cat,cls){const i=icoCat(cat);return `<span class="${cls||'ico-chip'}" style="--cc:${i.c}">${svgCat(cat)}</span>`}
+
+/* ===== FARMACIAS DE TURNO (cronograma oficial 2026, Colegio de Farmacéuticos de Salta) ===== */
+let TURNOS=null,turnoDia=0,capaTurnos=null;
+async function cargarTurnos(){if(TURNOS)return TURNOS;try{const r=await fetch('data/turnos_2026.json');if(r.ok)TURNOS=await r.json()}catch(e){}return TURNOS}
+function fechaTurno(desplazo){const d=new Date();const hm=d.getHours()*60+d.getMinutes();if(hm<8*60+30)d.setDate(d.getDate()-1);d.setDate(d.getDate()+(desplazo||0));d.setHours(12,0,0,0);return d}
+function grupoTurno(f){if(!TURNOS||f.getFullYear()!==TURNOS.anio)return null;const ini=new Date(TURNOS.anio,0,1,12);const doy=Math.round((f-ini)/86400000);return((doy%TURNOS.ciclo)+TURNOS.ciclo)%TURNOS.ciclo+1}
+function farmaciasDeTurno(desplazo){const f=fechaTurno(desplazo),g=grupoTurno(f);if(!g)return{f,g:null,lista:[]};return{f,g,lista:TURNOS.grupos[g].map(i=>TURNOS.farmacias[i])}}
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+async function abrirTurnos(){await cargarTurnos();try{borrarTodoBusqueda()}catch(e){}document.getElementById('modalTurno').classList.add('activo');mostrarTurnos(0)}
+function cerrarTurnos(){document.getElementById('modalTurno').classList.remove('activo')}
+function mostrarTurnos(desplazo){turnoDia=desplazo;
+document.getElementById('turnoHoy').classList.toggle('activo',!desplazo);document.getElementById('turnoManana').classList.toggle('activo',!!desplazo);
+const cont=document.getElementById('turnoLista'),aviso=document.getElementById('turnoAviso'),sub=document.getElementById('turnoSub');cont.innerHTML='';
+if(!TURNOS){aviso.textContent='No se pudo cargar el cronograma. Revisá la conexión.';aviso.style.display='block';sub.textContent='';return}
+const{f,g,lista}=farmaciasDeTurno(desplazo);
+const fin=new Date(f);fin.setDate(fin.getDate()+1);
+sub.textContent=`${DIAS[f.getDay()]} ${f.getDate()} de ${MESES[f.getMonth()]} 8:30 a ${DIAS[fin.getDay()]} 8:30`;
+if(!g){aviso.textContent=`El cronograma cargado es de ${TURNOS.anio}. Todavía no está el de ${f.getFullYear()}.`;aviso.style.display='block';document.getElementById('turnoMapa').style.display='none';return}
+aviso.style.display='none';document.getElementById('turnoMapa').style.display='';
+const r=refPos();
+const items=lista.map(l=>({l,d:l.lat!=null?haversine(r[0],r[1],l.lat,l.lng):null})).sort((a,b)=>(a.d==null)-(b.d==null)||(a.d||0)-(b.d||0));
+items.forEach(({l,d})=>{const div=document.createElement('div');div.className='em-item';
+const tel=telPrimero(l.tel||'');
+div.innerHTML=`${chipCat('pharmacy','e ico-chip')}<div class="t">${escHtml(l.n)}<small>${escHtml(l.dir)}${d!=null?` · ${formatearDistancia(d)}${l.aprox?' (aprox.)':''}`:''}</small></div>${tel?`<a href="tel:${tel}" aria-label="Llamar">${ui('tel')}</a>`:''}${l.lat!=null?'<button class="go">Ir</button>':''}`;
+const go=div.querySelector('.go');if(go)go.onclick=()=>{cerrarTurnos();if(!posicionUsuario){map.setView([l.lat,l.lng],17);mostrarBotonIr(l.lat,l.lng,'Farmacia '+l.n);return}mostrarBotonIr(l.lat,l.lng,'Farmacia '+l.n);calcularRuta(posicionUsuario[0],posicionUsuario[1],l.lat,l.lng,'Farmacia '+l.n,false)};
+cont.appendChild(div)});
+if(!posicionUsuario){const n=document.createElement('p');n.className='mo-nota';n.textContent='Sin GPS: ordenadas desde el centro del mapa.';cont.prepend(n)}}
+function verTurnosEnMapa(){const{lista}=farmaciasDeTurno(turnoDia);cerrarTurnos();if(capaTurnos)map.removeLayer(capaTurnos);
+capaTurnos=L.layerGroup();const pts=[];
+lista.forEach(l=>{if(l.lat==null)return;pts.push([l.lat,l.lng]);
+L.marker([l.lat,l.lng],{icon:L.divIcon({className:'',html:`<div class="mk mk-turno" style="--cc:#16a34a">${svgCat('pharmacy','mk-ico')}</div>`,iconSize:[30,38],iconAnchor:[15,37],popupAnchor:[0,-34]}),zIndexOffset:1500})
+.bindPopup(`<strong>${escHtml(l.n)}</strong><br><small>De turno · ${escHtml(l.dir)}</small>${l.tel?`<br><a href="tel:${telPrimero(l.tel)}">${escHtml(l.tel)}</a>`:''}`).addTo(capaTurnos)});
+capaTurnos.addTo(map);if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:15});
+try{ponerTextoBusqueda('Farmacias de turno')}catch(e){}
+mostrarNotificacion(`${pts.length} farmacias de turno en el mapa`,'exito',3000)}
+/* ¿Esta farmacia está de turno hoy? (para la ficha) */
+function estaDeTurno(l){if(!TURNOS||l.cat!=='pharmacy')return false;const{lista}=farmaciasDeTurno(0);return lista.some(t=>t.lat!=null&&haversine(t.lat,t.lng,l.lat,l.lng)<70)}
+document.getElementById('chipTurno').addEventListener('click',abrirTurnos);
+cargarTurnos();
 const CHIPS_R={"pharmacy": "Farmacias", "atm": "Cajeros", "supermarket": "Súper", "kiosco24": "Kioscos 24 h", "hospital": "Salud", "fuel": "Nafta", "restaurant": "Comer", "cafe": "Café"};
 document.querySelectorAll('#chipsRapidos .chip-r').forEach(b=>{const c=b.dataset.cat;b.innerHTML=`${chipCat(c,'chip-r-ico ico-chip')}<span>${CHIPS_R[c]}</span>`;
 b.addEventListener('click',()=>{try{borrarTodoBusqueda()}catch(e){}abrirCercaCategoria(c)})});
@@ -2877,6 +2936,7 @@ document.getElementById('fNombre').textContent=l.nombre;
 document.getElementById('fTipo').textContent=(SING[l.cat]||NOMBRES[l.cat]||'Lugar')+(l.ele?` · ${l.ele} m`:'');
 const d=distA(l),est=estadoAbierto(l.oh),aprox=posicionUsuario?'':' (desde el centro del mapa)';
 let meta=`<span class="f-chip">${ui('regla')}${formatearDistancia(d)}${aprox}</span><span class="f-chip">${ui('pie')}${minA(d)}</span><span class="f-chip">${ui('auto')}${minAuto(d)}</span>`;
+if(estaDeTurno(l))meta+='<span class="f-chip ok">De turno hoy hasta 8:30</span>';
 if(est===true)meta+='<span class="f-chip ok">● Abierto ahora</span>';else if(est===false)meta+='<span class="f-chip no">● Cerrado ahora</span>';
 document.getElementById('fMeta').innerHTML=meta;
 const info=[];const dl=dirLugar(l);if(dl)info.push(`<div><span class="i">${ui('pin')}</span><span>${dl}</span></div>`);
