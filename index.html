@@ -738,6 +738,12 @@ button:active:not(:disabled){transform:scale(.97)}
 .ubic-calle{border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:var(--glass-b)}
 [data-theme=dark] .ubic-calle{background:var(--glass);border-color:var(--glass-b)}
 .ver-app{background:rgba(37,99,235,.85)}
+.ui-i{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.f-chip .ui-i{width:15px;height:15px;color:var(--text-muted)}
+.f-info span.i{display:flex;justify-content:center;color:var(--cc,var(--azul))}.f-info span.i .ui-i{width:18px;height:18px}
+.cerca-volver,.cerca-filtros button{display:inline-flex;align-items:center;gap:6px}
+.cerca-item-dist small .ui-i{width:12px;height:12px;vertical-align:-2px}
+.aviso-ubicacion{text-align:center;border-radius:16px;background:rgba(15,23,42,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 12px 30px rgba(2,6,23,.4);max-width:calc(100% - 40px);font-weight:600;line-height:1.4}
 @keyframes modalIn2{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes aparecer{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @keyframes subirAviso{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -914,8 +920,8 @@ button:active:not(:disabled){transform:scale(.97)}
 <input type="text" id="cercaBuscar" placeholder="🔍 Filtrar categoría..." oninput="filtrarCategoriasCerca()">
 <div class="cerca-lista" id="cercaLista"></div>
 <div class="cerca-resultados" id="cercaResultados" style="display:none;">
-<div class="cerca-header"><button class="cerca-volver" onclick="volverCategoriasCerca()">← Volver</button><span id="cercaCategoriaActual"></span></div>
-<div class="cerca-filtros"><button id="cercaAbierto" onclick="toggleCercaAbierto()">🕒 Abierto ahora</button><button onclick="verCercaEnMapa()">🗺️ Ver en el mapa</button></div>
+<div class="cerca-header"><button class="cerca-volver" onclick="volverCategoriasCerca()"><svg class="ui-i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Volver</button><span id="cercaCategoriaActual"></span></div>
+<div class="cerca-filtros"><button id="cercaAbierto" onclick="toggleCercaAbierto()"><svg class="ui-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Abierto ahora</button><button onclick="verCercaEnMapa()"><svg class="ui-i" viewBox="0 0 24 24"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg>Ver en el mapa</button></div>
 <ul class="cerca-items" id="cercaItems"></ul>
 </div>
 <div class="botones"><button class="btn-cancelar" onclick="cerrarModalCerca()">Cerrar</button></div>
@@ -1733,6 +1739,16 @@ try{r.start()}catch(e){}
 });
 
 /* CATEGORÍAS */
+const UI_I={regla:'<path d="M21.3 15.3 8.7 2.7a1 1 0 0 0-1.4 0L2.7 7.3a1 1 0 0 0 0 1.4l12.6 12.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4ZM7.5 10.5l2-2M10.5 13.5l2-2M13.5 16.5l2-2"/>',
+pie:'<circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4 4 2 3 3M10 8l-2 5"/>',
+auto:'<path d="M5 17h14v-5l-2-5H7l-2 5zM5 12h14"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+reloj:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+tel:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',
+web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+mapa:'<path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/>',
+atras:'<path d="M15 18l-6-6 6-6"/>'};
+function ui(n){return `<svg class="ui-i" viewBox="0 0 24 24" aria-hidden="true">${UI_I[n]}</svg>`}
 /* ===== ÍCONOS PROPIOS POR CATEGORÍA (iguales en todos los teléfonos) ===== */
 const ICO_P={
 cruz:'<path d="M12 5v14M5 12h14"/>',
@@ -2827,14 +2843,14 @@ function abrirFicha(l){lugarFicha=l;
 document.getElementById('fNombre').textContent=l.nombre;
 document.getElementById('fTipo').textContent=(SING[l.cat]||NOMBRES[l.cat]||'Lugar')+(l.ele?` · ${l.ele} m`:'');
 const d=distA(l),est=estadoAbierto(l.oh),aprox=posicionUsuario?'':' (desde el centro del mapa)';
-let meta=`<span class="f-chip">📏 ${formatearDistancia(d)}${aprox}</span><span class="f-chip">🚶 ${minA(d)}</span><span class="f-chip">🚗 ${minAuto(d)}</span>`;
+let meta=`<span class="f-chip">${ui('regla')}${formatearDistancia(d)}${aprox}</span><span class="f-chip">${ui('pie')}${minA(d)}</span><span class="f-chip">${ui('auto')}${minAuto(d)}</span>`;
 if(est===true)meta+='<span class="f-chip ok">● Abierto ahora</span>';else if(est===false)meta+='<span class="f-chip no">● Cerrado ahora</span>';
 document.getElementById('fMeta').innerHTML=meta;
-const info=[];const dl=dirLugar(l);if(dl)info.push(`<div><span class="i">📍</span><span>${dl}</span></div>`);
-if(l.oh)info.push(`<div><span class="i">🕒</span><span>${ohEs(l.oh)}</span></div>`);
-if(l.tel)info.push(`<div><span class="i">📞</span><span>${l.tel.split(/[;,]/).map(t=>`<a href="tel:${telPrimero(t)}">${t.trim()}</a>`).join(' · ')}</span></div>`);
-else if(FALLBACK_TEL[l.cat])info.push(`<div><span class="i">📞</span><span>Sin teléfono propio · ${FALLBACK_TEL[l.cat][1]}: ${FALLBACK_TEL[l.cat][0]}</span></div>`);
-if(l.web){const u=/^https?:/.test(l.web)?l.web:'https://'+l.web;info.push(`<div><span class="i">🌐</span><a href="${u}" target="_blank" rel="noopener">${l.web.replace(/^https?:\/\//,'')}</a></div>`)}
+const info=[];const dl=dirLugar(l);if(dl)info.push(`<div><span class="i">${ui('pin')}</span><span>${dl}</span></div>`);
+if(l.oh)info.push(`<div><span class="i">${ui('reloj')}</span><span>${ohEs(l.oh)}</span></div>`);
+if(l.tel)info.push(`<div><span class="i">${ui('tel')}</span><span>${l.tel.split(/[;,]/).map(t=>`<a href="tel:${telPrimero(t)}">${t.trim()}</a>`).join(' · ')}</span></div>`);
+else if(FALLBACK_TEL[l.cat])info.push(`<div><span class="i">${ui('tel')}</span><span>Sin teléfono propio · ${FALLBACK_TEL[l.cat][1]}: ${FALLBACK_TEL[l.cat][0]}</span></div>`);
+if(l.web){const u=/^https?:/.test(l.web)?l.web:'https://'+l.web;info.push(`<div><span class="i">${ui('web')}</span><a href="${u}" target="_blank" rel="noopener">${l.web.replace(/^https?:\/\//,'')}</a></div>`)}
 document.getElementById('fInfo').innerHTML=info.join('');
 const ll=document.getElementById('fLlamar');const num=l.tel?l.tel.split(/[;,\/]/)[0].replace(/[^\d+]/g,''):(FALLBACK_TEL[l.cat]?FALLBACK_TEL[l.cat][0]:'');
 if(num){ll.href='tel:'+num;ll.classList.remove('off')}else ll.classList.add('off');
@@ -2961,7 +2977,7 @@ const ul=document.getElementById('cercaItems');ul.innerHTML='';
 if(!items.length){ul.innerHTML=`<li class="cerca-vacio-msg">${cercaSoloAbierto?'Ninguno con horario "abierto ahora". Muchos lugares no tienen horario cargado.':'No se encontraron lugares.'}</li>`;return}
 items.forEach(it=>{const li=document.createElement('li');
 const est=it.est===true?'<span class="ab">● Abierto</span>':(it.est===false?'<span class="ce">● Cerrado</span>':'');
-li.innerHTML=`${chipCat(it.l.cat||cat,'cerca-item-emoji ico-chip')}<div class="cerca-item-info"><div class="cerca-item-nombre">${it.l.nombre}</div><div class="cerca-item-sub">${est}<span>${dirLugar(it.l)}</span></div></div><span class="cerca-item-dist">${formatearDistancia(it.d)}<small>🚶 ${minA(it.d)}</small></span>`;
+li.innerHTML=`${chipCat(it.l.cat||cat,'cerca-item-emoji ico-chip')}<div class="cerca-item-info"><div class="cerca-item-nombre">${it.l.nombre}</div><div class="cerca-item-sub">${est}<span>${dirLugar(it.l)}</span></div></div><span class="cerca-item-dist">${formatearDistancia(it.d)}<small>${ui('pie')}${minA(it.d)}</small></span>`;
 li.onclick=()=>{cerrarModalCerca();abrirFicha(it.l)};ul.appendChild(li)})}
 function cerrarModalCerca(){document.getElementById('modalCerca').classList.remove('activo');document.getElementById('cercaResultados').style.display='none';document.getElementById('cercaLista').style.display='flex';document.getElementById('cercaBuscar').style.display=''}
 function volverCategoriasCerca(){document.getElementById('cercaLista').style.display='flex';document.getElementById('cercaBuscar').style.display='';document.getElementById('cercaResultados').style.display='none'}
