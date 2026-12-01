@@ -829,7 +829,7 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 </div>
 
 <div id="map"></div>
-<div class="ver-app" id="verApp">v84</div>
+<div class="ver-app" id="verApp">v85</div>
 <div class="aviso-ubicacion" id="aviso">Buscando tu ubicación...</div>
 <div class="aviso-medir" id="avisoMedir">📏 Tocá dos puntos en el mapa</div>
 <div class="velocimetro" id="velocimetro"><span class="num" id="velocidadNum">0</span> km/h</div>
@@ -973,8 +973,23 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 /* SPLASH */
-function cerrarSplash(){const s=document.getElementById('splash-screen');if(s&&!s.classList.contains('oculto')){s.classList.add('oculto');setTimeout(()=>{s.style.display='none'},700)}}
-setTimeout(cerrarSplash,5000);
+/* Pantalla de inicio: se queda unos 7 s mientras baja el mapa de la vista inicial y los zooms de alrededor */
+const SPLASH_MIN=7000;
+function cerrarSplash(forzar){const s=document.getElementById('splash-screen');if(!s||s.classList.contains('oculto'))return;
+const falta=SPLASH_MIN-performance.now();if(!forzar&&falta>0){setTimeout(()=>cerrarSplash(),falta);return}
+s.classList.add('oculto');setTimeout(()=>{s.style.display='none'},700)}
+setTimeout(()=>cerrarSplash(true),11000);
+function precargaInicio(){
+try{if(!navigator.onLine||typeof map==='undefined')return;
+const z=Math.round(map.getZoom()),b=map.getBounds(),urls=[],vistos=new Set();
+const de=(zz,bb,max)=>{if(zz<10||zz>18)return;const mn=map.project(bb.getNorthWest(),zz).divideBy(256).floor(),mx=map.project(bb.getSouthEast(),zz).divideBy(256).floor(),n=2**zz,r=[];
+for(let x=mn.x;x<=mx.x;x++)for(let y=mn.y;y<=mx.y;y++)if(y>=0&&y<n)r.push(`https://tile.openstreetmap.org/${zz}/${((x%n)+n)%n}/${y}.png`);
+r.slice(0,max).forEach(u=>{if(!vistos.has(u)){vistos.add(u);urls.push(u)}})};
+de(z,b.pad(0.5),60);de(z-1,b.pad(0.8),40);de(z+1,b.pad(0.1),60);de(z-2,b.pad(1),20);de(z+2,b.pad(-0.3),50);
+const sub=document.querySelector('.splash-subtitulo');let i=0,ok=0;
+const w=async()=>{while(i<urls.length){const u=urls[i++];try{await fetch(u,{mode:'cors',credentials:'omit'})}catch(e){}ok++;
+if(sub&&!document.getElementById('splash-screen').classList.contains('oculto'))sub.textContent=`Cargando el mapa… ${Math.round(ok/urls.length*100)}%`}};
+for(let k=0;k<6;k++)w()}catch(e){}}
 
 /* CONEXIÓN */
 function actualizarEstadoConexion(){
@@ -1033,6 +1048,7 @@ a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0
 L.DomEvent.disableClickPropagation(d);L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);if(typeof abrirModalOffline==='function')abrirModalOffline()});
 return d}});
 new CtrlOffline().addTo(map);
+setTimeout(precargaInicio,50);
 const CtrlNorte=L.Control.extend({options:{position:'topright'},onAdd(){
 const d=L.DomUtil.create('div','leaflet-bar leaflet-control ctrl-offline ctrl-norte');d.style.display='none';
 const a=L.DomUtil.create('a','',d);a.href='#';a.title='Volver al norte';a.setAttribute('aria-label','Volver al norte');
