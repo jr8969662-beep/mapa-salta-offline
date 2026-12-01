@@ -606,6 +606,36 @@ body.navegando .panel-ruta{transform:translateY(100%)!important}
 [data-theme=dark] .leaflet-overlay-pane{mix-blend-mode:screen;opacity:.8}
 .ver-app{position:fixed;top:0;left:14px;z-index:1600;font-size:10px;line-height:12px;font-weight:700;color:#fff;background:rgba(30,64,175,.85);padding:0 7px;border-radius:0 0 7px 7px;pointer-events:none}.ctrl-offline a{display:flex!important;align-items:center;justify-content:center}.ctrl-offline svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ubic-calle{position:absolute;left:12px;right:84px;bottom:calc(var(--barra-alto) + 60px);z-index:1000;display:none;align-items:center;gap:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:8px 12px;font-size:13px;line-height:1.3;box-shadow:var(--sh-lg);cursor:pointer;max-width:420px}.ubic-calle b{font-weight:700}.ubic-calle .uc-ico{flex:0 0 auto}[data-theme=dark] .ubic-calle{background:#1e293b;border-color:#334155}
+.mo{padding:22px 22px 18px;max-width:420px}
+.mo-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.mo-ico{width:42px;height:42px;border-radius:12px;background:rgba(59,130,246,.14);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mo-ico svg{width:22px;height:22px;fill:none;stroke:var(--primary-light);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.mo-tit{flex:1;min-width:0}.mo .mo-tit h3{margin:0;font-size:18px;line-height:1.2}.mo-tit span{font-size:12.5px;color:var(--text-muted)}
+.mo-x{width:34px;height:34px;border:none;background:transparent;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-muted)}
+.mo-x:hover{background:var(--bg-soft)}.mo-x svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mo-estado{display:flex;align-items:center;gap:16px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--bg-soft)}
+.mo-anillo{--p:0;--c:var(--primary-light);width:64px;height:64px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--border) 0);position:relative;transition:--p .3s}
+.mo-anillo::before{content:'';position:absolute;inset:6px;border-radius:50%;background:var(--bg-soft)}
+.mo-anillo span{position:relative;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.mo-anillo.ok{--c:var(--success)}.mo-anillo.medio{--c:var(--warning)}
+.mo-est-txt{min-width:0}.mo-est-txt strong{display:block;font-size:15px;margin-bottom:3px}.mo-est-txt p{font-size:12.5px;color:var(--text-muted);line-height:1.45;margin:0}
+.mo-prog{margin-top:14px}
+.mo-prog-top{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:7px}.mo-prog-top span:last-child{font-variant-numeric:tabular-nums;color:var(--text-muted)}
+.mo-barra{height:6px;border-radius:99px;background:var(--border);overflow:hidden}
+.mo-barra-fill{height:100%;width:0;border-radius:99px;background:var(--primary-light);transition:width .25s ease}
+.mo-prog-sub{font-size:11.5px;color:var(--text-muted);margin-top:6px;font-variant-numeric:tabular-nums}
+.mo-datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.mo-datos div{border:1px solid var(--border);border-radius:12px;padding:10px 8px;text-align:center}
+.mo-datos span{display:block;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.mo-datos strong{font-size:14px;font-variant-numeric:tabular-nums}
+.mo-nota{font-size:11.5px;color:var(--text-muted);margin:12px 2px 0;line-height:1.45}
+.mo-acciones{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.mo-btn{width:100%;border:none;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .15s,background .15s}
+.mo-btn:disabled{opacity:.5;cursor:default}
+.mo-btn-pri{background:var(--primary-light);color:#fff}.mo-btn-pri:active{opacity:.85}
+.mo-btn-sec{background:var(--bg-soft);color:var(--text);border:1px solid var(--border)}
+.mo-btn-link{background:transparent;color:var(--danger);font-size:13.5px;padding:8px}
+.mo-btn-link.confirmar{background:rgba(239,68,68,.12)}
 </style>
 </head>
 <body>
@@ -667,7 +697,7 @@ body.navegando .panel-ruta{transform:translateY(100%)!important}
 </div>
 
 <div id="map"></div>
-<div class="ver-app" id="verApp">v81</div>
+<div class="ver-app" id="verApp">v82</div>
 <div class="aviso-ubicacion" id="aviso">Buscando tu ubicación...</div>
 <div class="aviso-medir" id="avisoMedir">📏 Tocá dos puntos en el mapa</div>
 <div class="velocimetro" id="velocimetro"><span class="num" id="velocidadNum">0</span> km/h</div>
@@ -739,18 +769,31 @@ body.navegando .panel-ruta{transform:translateY(100%)!important}
 </div>
 
 <div class="modal-overlay" id="modalOffline">
-<div class="modal">
-<h3 id="tituloOffline">📥 Mapa offline</h3>
-<div id="contenidoOffline">
-<div class="estado-offline" id="estadoOffline">Calculando estado...</div>
-<p id="textoOffline" style="font-size:13px;"></p>
-<div class="barra" id="barraOffline" style="display:none;"><div class="barra-fill" id="barraOfflineFill"></div></div>
-<div class="info-progreso" id="infoProgreso"></div>
+<div class="modal mo" role="dialog" aria-labelledby="tituloOffline">
+<div class="mo-head">
+<div class="mo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg></div>
+<div class="mo-tit"><h3 id="tituloOffline">Mapa sin internet</h3><span>Salta Capital · zona urbana y centro</span></div>
+<button class="mo-x" onclick="cerrarModalOffline()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
-<div class="botones" id="botonesOffline">
-<button class="btn-cancelar" onclick="cerrarModalOffline()">Cerrar</button>
-<button class="btn-peligro" id="btnBorrarTeselas" onclick="borrarTeselas()" style="display:none;">🗑️ Borrar</button>
-<button class="btn-ok" id="btnIniciarOffline" onclick="iniciarDescargaOffline()">📥 Descargar</button>
+<div class="mo-estado" id="moEstado">
+<div class="mo-anillo" id="moAnillo" style="--p:0"><span id="moPct">–</span></div>
+<div class="mo-est-txt"><strong id="estadoOffline">Calculando…</strong><p id="textoOffline"></p></div>
+</div>
+<div class="mo-prog" id="barraOffline" style="display:none">
+<div class="mo-prog-top"><span id="moProgLbl">Descargando</span><span id="infoProgreso"></span></div>
+<div class="mo-barra"><div class="mo-barra-fill" id="barraOfflineFill"></div></div>
+<div class="mo-prog-sub" id="moProgSub"></div>
+</div>
+<div class="mo-datos">
+<div><span>Teselas</span><strong id="moTeselas">–</strong></div>
+<div><span>Espacio</span><strong id="moEspacio">–</strong></div>
+<div><span>Actualizado</span><strong id="moFecha">–</strong></div>
+</div>
+<p class="mo-nota">Funciona en modo avión. Se renueva solo cada 30 días cuando estás con WiFi.</p>
+<div class="mo-acciones" id="botonesOffline">
+<button class="mo-btn mo-btn-pri" id="btnIniciarOffline" onclick="iniciarDescargaOffline()">Descargar</button>
+<button class="mo-btn mo-btn-sec" id="btnCancelarOffline" onclick="cancelarDescargaOffline()" style="display:none">Cancelar descarga</button>
+<button class="mo-btn mo-btn-link" id="btnBorrarTeselas" onclick="borrarTeselas()" style="display:none">Borrar mapa descargado</button>
 </div>
 </div>
 </div>
@@ -2455,120 +2498,90 @@ function listaTeselasOffline() {
     return [...set];
 }
 
+function fmtNum(n){return n.toLocaleString('es-AR')}
+function fmtTiempo(seg){seg=Math.max(0,Math.round(seg));return seg<60?`${seg} s`:`${Math.floor(seg/60)} min ${String(seg%60).padStart(2,'0')} s`}
+let _descargaOffline=null;
+function pintarAnillo(pct,clase){const a=document.getElementById('moAnillo');a.style.setProperty('--p',pct);a.className='mo-anillo'+(clase?' '+clase:'');document.getElementById('moPct').textContent=pct+'%'}
 async function actualizarEstadoOffline() {
-    const estadoEl = document.getElementById('estadoOffline');
-    const textoEl = document.getElementById('textoOffline');
-    const btnBorrar = document.getElementById('btnBorrarTeselas');
-    const btnIniciar = document.getElementById('btnIniciarOffline');
-    
+    const estadoEl = document.getElementById('estadoOffline'), textoEl = document.getElementById('textoOffline');
+    const btnBorrar = document.getElementById('btnBorrarTeselas'), btnIniciar = document.getElementById('btnIniciarOffline');
+    if (_descargaOffline) return;
+    btnBorrar.classList.remove('confirmar'); btnBorrar.textContent = 'Borrar mapa descargado';
     try {
-        if (!('caches' in window)) {
-            estadoEl.textContent = '❌ Tu navegador no soporta mapa offline.';
-            btnIniciar.style.display = 'none';
-            return;
-        }
+        if (!('caches' in window)) { estadoEl.textContent = 'No disponible'; textoEl.textContent = 'Este navegador no permite guardar el mapa.'; btnIniciar.disabled = true; return; }
         const cache = await caches.open('salta-tiles-v15');
-        const keys = await cache.keys();
-        const guardadas = new Set(keys.map(k => k.url));
-        const plan = listaTeselasOffline();
-        const tiene = plan.filter(u => guardadas.has(u)).length;
-        const pct = Math.round(tiene / plan.length * 100);
-        let uso = '';
-        try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e.usage) uso = ` Ocupa unos ${Math.round(e.usage / 1048576)} MB en el teléfono.`; } } catch (e) {}
-        let fecha = '';
-        try { const f = +localStorage.getItem('offlineFecha'); if (f) { const d = Math.floor((Date.now() - f) / 86400000); fecha = d < 1 ? ' Descargado hoy.' : ` Descargado hace ${d} día${d === 1 ? '' : 's'}.`; } } catch (e) {}
+        const guardadas = new Set((await cache.keys()).map(k => k.url));
+        const plan = listaTeselasOffline(), tiene = plan.filter(u => guardadas.has(u)).length;
+        const pct = Math.floor(tiene / plan.length * 100);
+        let uso = '–'; try { const e = await navigator.storage.estimate(); if (e.usage) uso = `${Math.round(e.usage / 1048576)} MB`; } catch (e) {}
+        let fecha = '–'; try { const f = +localStorage.getItem('offlineFecha'); if (f) { const d = Math.floor((Date.now() - f) / 86400000); fecha = d < 1 ? 'Hoy' : d === 1 ? 'Ayer' : `Hace ${d} días`; } } catch (e) {}
+        document.getElementById('moTeselas').textContent = `${fmtNum(tiene)}/${fmtNum(plan.length)}`;
+        document.getElementById('moEspacio').textContent = uso;
+        document.getElementById('moFecha').textContent = tiene ? fecha : '–';
         if (tiene === plan.length) {
-            estadoEl.innerHTML = `✅ Mapa offline completo de Salta Capital (<strong>${plan.length}</strong> teselas).`;
-            textoEl.textContent = `Funciona sin internet en toda la ciudad.${fecha}${uso} Podés borrarlas si necesitás liberar espacio.`;
-            btnBorrar.style.display = 'block';
-            btnIniciar.textContent = '📥 Actualizar';
+            pintarAnillo(100, 'ok'); estadoEl.textContent = 'Listo para usar sin internet';
+            textoEl.textContent = 'Toda la ciudad está guardada en el teléfono.';
+            btnIniciar.textContent = 'Actualizar mapa'; btnBorrar.style.display = '';
         } else if (tiene > 0) {
-            estadoEl.innerHTML = `⚠️ Mapa offline <strong>incompleto</strong>: ${tiene} de ${plan.length} teselas (${pct}%).`;
-            textoEl.textContent = `Sin internet van a faltar zonas. Tocá "Completar" con buena señal.${uso}`;
-            btnBorrar.style.display = 'block';
-            btnIniciar.textContent = '📥 Completar';
+            pintarAnillo(pct, 'medio'); estadoEl.textContent = 'Descarga incompleta';
+            textoEl.textContent = `Faltan ${fmtNum(plan.length - tiene)} teselas. Sin internet se verán zonas vacías.`;
+            btnIniciar.textContent = 'Completar descarga'; btnBorrar.style.display = '';
         } else {
-            estadoEl.textContent = '⚠️ Todavía no descargaste el mapa offline.';
-            textoEl.textContent = `Descargá Salta Capital para usarla sin internet: unas ${plan.length} teselas (~${Math.round(plan.length * 0.02)} MB). Conviene hacerlo con WiFi y tarda unos minutos.`;
-            btnBorrar.style.display = 'none';
-            btnIniciar.textContent = '📥 Descargar';
+            pintarAnillo(0); estadoEl.textContent = 'Todavía no descargado';
+            textoEl.textContent = `Unos ${Math.round(plan.length * 0.02)} MB. Conviene hacerlo con WiFi; tarda pocos minutos.`;
+            btnIniciar.textContent = 'Descargar mapa'; btnBorrar.style.display = 'none';
         }
-    } catch(e) {
-        estadoEl.textContent = '❌ Error al leer el estado.';
-    }
+    } catch (e) { estadoEl.textContent = 'No se pudo leer el estado'; textoEl.textContent = 'Cerrá y volvé a abrir esta ventana.'; }
 }
 
 async function iniciarDescargaOffline() {
-    const btn = document.getElementById('btnIniciarOffline');
-    const barra = document.getElementById('barraOffline');
-    const fill = document.getElementById('barraOfflineFill');
-    const info = document.getElementById('infoProgreso');
-    
-    btn.disabled = true;
-    barra.style.display = 'block';
-    
-    const tiles = listaTeselasOffline();
-
-    if (!navigator.onLine) {
-        mostrarNotificacion('Necesitás internet para descargar el mapa', 'aviso');
-        btn.disabled = false;
-        return;
-    }
-
+    if (_descargaOffline) return;
+    if (!navigator.onLine) { mostrarNotificacion('Necesitás internet para descargar el mapa', 'aviso'); return; }
+    const btn = document.getElementById('btnIniciarOffline'), btnCanc = document.getElementById('btnCancelarOffline'), btnBorrar = document.getElementById('btnBorrarTeselas');
+    const barra = document.getElementById('barraOffline'), fill = document.getElementById('barraOfflineFill'), info = document.getElementById('infoProgreso'), sub = document.getElementById('moProgSub');
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     const cache = await caches.open('salta-tiles-v15');
-    let descargados = 0, fallidas = 0;
-    const total = tiles.length;
+    const guardadas = new Set((await cache.keys()).map(k => k.url));
+    const tiles = listaTeselasOffline(), total = tiles.length, faltan = tiles.filter(u => !guardadas.has(u));
+    const ctl = { cancelado: false }; _descargaOffline = ctl;
+    btn.style.display = 'none'; btnBorrar.style.display = 'none'; btnCanc.style.display = ''; barra.style.display = '';
+    document.getElementById('estadoOffline').textContent = 'Descargando el mapa…';
+    document.getElementById('textoOffline').textContent = 'Podés seguir usando la app. No cierres esta ventana hasta que termine.';
+    let hechas = total - faltan.length, fallidas = 0, nuevas = 0; const t0 = Date.now();
     const pintar = () => {
-        const pct = Math.round((descargados / total) * 100);
-        fill.style.width = pct + '%';
-        info.textContent = `${descargados} / ${total} teselas (${pct}%)`;
+        const pct = Math.floor(hechas / total * 100);
+        fill.style.width = pct + '%'; info.textContent = `${pct}%`; pintarAnillo(pct);
+        document.getElementById('moTeselas').textContent = `${fmtNum(hechas)}/${fmtNum(total)}`;
+        const seg = (Date.now() - t0) / 1000, ritmo = nuevas / Math.max(seg, .5);
+        sub.textContent = `${fmtNum(hechas)} de ${fmtNum(total)} teselas` + (nuevas > 10 && ritmo > 0 ? ` · quedan ~${fmtTiempo((total - hechas) / ritmo)}` : '');
     };
-
+    pintar();
     async function bajarUna(url) {
         let ok = false;
-        for (let intento = 0; intento < 3 && !ok; intento++) {
-            try {
-                if (await cache.match(url)) { ok = true; break; }
-                const res = await fetch(url, { mode: 'cors' });
-                if (res.ok) { await cache.put(url, res); ok = true; }
-            } catch (e) { }
-            if (!ok) await new Promise(r => setTimeout(r, 600 * (intento + 1)));
+        for (let intento = 0; intento < 3 && !ok && !ctl.cancelado; intento++) {
+            try { const res = await fetch(url, { mode: 'cors' }); if (res.ok) { await cache.put(url, res); ok = true; } } catch (e) {}
+            if (!ok && !ctl.cancelado) await new Promise(r => setTimeout(r, 600 * (intento + 1)));
         }
-        if (!ok) fallidas++;
-        descargados++;
-        if (descargados % 5 === 0 || descargados === total) pintar();
+        if (ctl.cancelado) return;
+        if (ok) { hechas++; nuevas++; } else fallidas++;
+        if (nuevas % 4 === 0 || hechas === total) pintar();
     }
-
-    // 6 descargas a la vez (más rápido, sin saturar el servidor de OSM)
     let i = 0;
-    await Promise.all(Array.from({ length: 6 }, async () => {
-        while (i < tiles.length) await bajarUna(tiles[i++]);
-    }));
-
-    if (fallidas > 0) {
-        mostrarNotificacion(`⚠️ Faltaron ${fallidas} teselas. Tocá "Actualizar" para reintentar.`, 'aviso', 5000);
-        btn.disabled = false;
-        actualizarEstadoOffline();
-        return;
-    }
-    try { localStorage.setItem('offlineFecha', String(Date.now())); } catch (e) {}
-    mostrarNotificacion('✅ Descarga offline completa', 'exito', 4000);
-    btn.disabled = false;
+    await Promise.all(Array.from({ length: 6 }, async () => { while (i < faltan.length && !ctl.cancelado) await bajarUna(faltan[i++]); }));
+    _descargaOffline = null; btnCanc.style.display = 'none'; btn.style.display = ''; barra.style.display = 'none';
+    if (ctl.cancelado) mostrarNotificacion('Descarga pausada. Podés completarla después.', 'info', 3500);
+    else if (fallidas > 0) mostrarNotificacion(`Faltaron ${fallidas} teselas por la conexión. Tocá "Completar descarga".`, 'aviso', 5000);
+    else { try { localStorage.setItem('offlineFecha', String(Date.now())); } catch (e) {} mostrarNotificacion('Mapa sin internet listo', 'exito', 3500); }
     actualizarEstadoOffline();
 }
+function cancelarDescargaOffline() { if (_descargaOffline) _descargaOffline.cancelado = true; }
 
 async function borrarTeselas() {
-    if (!confirm('¿Borrar todas las teselas descargadas? El mapa offline dejará de funcionar.')) return;
-    try {
-        await caches.delete('salta-tiles-v15');try{localStorage.removeItem('offlineFecha')}catch(e){}
-        mostrarNotificacion('🗑️ Teselas borradas', 'exito');
-        document.getElementById('barraOffline').style.display = 'none';
-        document.getElementById('infoProgreso').textContent = '';
-        actualizarEstadoOffline();
-    } catch(e) {
-        alert('Error al borrar teselas');
-    }
+    const b = document.getElementById('btnBorrarTeselas');
+    if (!b.classList.contains('confirmar')) { b.classList.add('confirmar'); b.textContent = 'Tocá de nuevo para borrar el mapa'; setTimeout(() => { b.classList.remove('confirmar'); b.textContent = 'Borrar mapa descargado'; }, 4000); return; }
+    try { await caches.delete('salta-tiles-v15'); try { localStorage.removeItem('offlineFecha'); } catch (e) {} mostrarNotificacion('Mapa descargado borrado', 'exito'); }
+    catch (e) { mostrarNotificacion('No se pudo borrar', 'aviso'); }
+    actualizarEstadoOffline();
 }
 
 /* MODAL CERCA DE MÍ */
