@@ -687,7 +687,7 @@ button:active:not(:disabled){transform:scale(.97)}
 /* chips rápidos */
 .chips-rapidos{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
 .chips-rapidos::-webkit-scrollbar{display:none}
-.buscador:focus-within .chips-rapidos,.buscador:has(.sugerencias.activo) .chips-rapidos{display:none}
+.buscador:has(input:focus) .chips-rapidos,.buscador:has(.sugerencias.activo) .chips-rapidos{display:none}
 .chip-r{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 6px;border-radius:999px;border:1px solid var(--glass-b);background:var(--bg);color:var(--text);font:600 14px/1 inherit;box-shadow:0 4px 14px rgba(15,23,42,.14);cursor:pointer;scroll-snap-align:start;white-space:nowrap}
 [data-theme=dark] .chip-r{background:#131c31;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .chip-r-ico{width:30px;height:30px;border-radius:50%}
@@ -732,7 +732,7 @@ button:active:not(:disabled){transform:scale(.97)}
 .hoja-item{border-radius:18px;transition:transform .15s,background .15s}
 .hoja-item .mi-ico{color:var(--azul)}
 /* avisos */
-.notificacion{top:auto;bottom:calc(var(--barra-alto) + 18px);border-radius:16px;padding:13px 20px;background:rgba(15,23,42,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;box-shadow:0 12px 30px rgba(2,6,23,.4);max-width:calc(100% - 32px);font-weight:600}
+.notificacion{text-align:center;width:max-content;top:auto;bottom:calc(var(--barra-alto) + 18px);border-radius:16px;padding:13px 20px;background:rgba(15,23,42,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;box-shadow:0 12px 30px rgba(2,6,23,.4);max-width:calc(100% - 32px);font-weight:600}
 .notificacion.activo{animation:subirAviso .35s var(--ease)}
 .notificacion.aviso{background:rgba(180,83,9,.95)}.notificacion.exito{background:rgba(4,120,87,.95)}
 .ubic-calle{border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:var(--glass-b)}
