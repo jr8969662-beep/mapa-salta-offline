@@ -5,7 +5,7 @@
 // Cambiar también el texto de <div id="verApp"> en index.html
 // ============================================
 
-const VERSION = 'v88';
+const VERSION = 'v89';
 const CACHE_APP = 'salta-app-' + VERSION;
 // FIJO: index.html usa este nombre para descargar/borrar teselas. No lo ligues a VERSION.
 const CACHE_TILES = 'salta-tiles-v15';
@@ -38,12 +38,12 @@ const APP_URLS = [
     './data/lugares_extra.geojson',
     './data/lugares_nuevos.geojson',
     './data/lugares_usuario.geojson',
-    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-    'https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js',
-    'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css',
-    'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css',
-    'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js'
+    './lib/leaflet.css',
+    './lib/leaflet.js',
+    './lib/leaflet-rotate.js',
+    './lib/MarkerCluster.css',
+    './lib/MarkerCluster.Default.css',
+    './lib/leaflet.markercluster.js'
 ];
 
 function esTesela(url) {
