@@ -177,17 +177,53 @@ function construir(excluir) {
         const w = cand.reduce((t, c) => t + 1 / c.d, 0), n = cand.reduce((t, c) => t + c.n / c.d, 0) / w;
         M.push([s, n]);
       }
-      if (M.length < 3 || M[M.length - 1][0] - M[0][0] < 80) continue;
-      const f = theilSen(M); if (!f) continue;
-      // tendencia coherente: casi todo monótono y con pendiente razonable
-      let sube = 0, baja = 0; for (let i = 1; i < M.length; i++) { if (M[i][1] > M[i - 1][1]) sube++; else if (M[i][1] < M[i - 1][1]) baja++; }
-      const mono = Math.max(sube, baja) / Math.max(1, sube + baja);
-      if (mono < 0.8 || Math.abs(f.m) < 0.35 || Math.abs(f.m) > 2.5) continue;
-      x.A = limpiar(M.concat(x.real)); x.c = ronda + 1; nuevos++;
+      if (process.env.DBG && process.env.DBG.split(",").includes(x.k)) console.log("DBG", ronda, x.k, Math.round(x.g.largo), JSON.stringify(M.map(m => [Math.round(m[0]), Math.round(m[1])])));
+      // continuación de la misma calle (tramos cortados): misma numeración siguiendo el eje
+      const C = continuar(x, porCalle.get(x.k), ronda);
+      if (C.length) { const usados = new Set(C.map(c => c[0])); for (const m of M) if (!usados.has(m[0])) C.push(m); M.length = 0; C.sort((a, b) => a[0] - b[0]).forEach(c => M.push(c)); }
+      const corta = x.g.largo < 130;
+      if (M.length < (corta ? 2 : 3) || M[M.length - 1][0] - M[0][0] < (corta ? 35 : 80)) continue;
+      const coherente = (Q) => { const f = theilSen(Q); if (!f) return false; let sube = 0, baja = 0; for (let i = 1; i < Q.length; i++) { if (Q[i][1] > Q[i - 1][1]) sube++; else if (Q[i][1] < Q[i - 1][1]) baja++; }
+        return Math.max(sube, baja) / Math.max(1, sube + baja) >= 0.8 && Math.abs(f.m) >= 0.35 && Math.abs(f.m) <= 2.5; };
+      let elegido = null;
+      if (coherente(M)) elegido = M;
+      else { // se descartan muestras sueltas que no siguen la tendencia
+        const f = theilSen(M); if (!f) continue;
+        const M2 = M.filter(m => Math.abs(f.m * m[0] + f.b - m[1]) < 80);
+        if (M2.length >= Math.max(corta ? 2 : 3, Math.ceil(M.length * 0.7)) && coherente(M2)) elegido = M2; }
+      if (!elegido) continue;
+      x.A = limpiar(elegido.concat(x.real)); x.c = ronda + 1; nuevos++;
     }
     if (!nuevos) break;
   }
   return CAD;
+}
+
+// Muestras para un tramo sin datos usando otro tramo de la MISMA calle que sí tiene (si van en línea)
+function continuar(x, hermanos, ronda) {
+  const out = [];
+  if (!hermanos) return out;
+  for (const y of hermanos) {
+    if (y === x || !y.A || y.c > ronda || y.A.length < 2) continue;
+    const P = y.A.map(([s, n]) => [puntoEn(y.g, s).p, n]);
+    const a = P[0][0], b = P[P.length - 1][0], L = d2(a, b); if (L < 60) continue;
+    const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+    const ejes = P.map(([q, n]) => [(q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1], n]);
+    const f = theilSen(ejes.length > 4 ? ejes : ejes); if (!f || Math.abs(f.m) < 0.35 || Math.abs(f.m) > 2.5) continue;
+    for (let s = 10; s <= x.g.largo - 10 + 0.1; s += 40) {
+      const { p, dir } = puntoEn(x.g, s);
+      if (Math.abs(dir[0] * u[0] + dir[1] * u[1]) < 0.9) continue;
+      const w = (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1], v = Math.abs(-(p[0] - a[0]) * u[1] + (p[1] - a[1]) * u[0]);
+      if (v > 40) continue;
+      const lejos = w < ejes[0][0] ? ejes[0][0] - w : w > ejes[ejes.length - 1][0] ? w - ejes[ejes.length - 1][0] : 0;
+      if (lejos > 400) continue;
+      const cerca = ejes.slice().sort((q, r) => Math.abs(q[0] - w) - Math.abs(r[0] - w)).slice(0, 4);
+      const g = theilSen(cerca) || f; const m = Math.abs(g.m) >= 0.35 && Math.abs(g.m) <= 2.5 ? g : f;
+      out.push([s, m.m * w + m.b]);
+    }
+    if (out.length) break;
+  }
+  return out;
 }
 
 // Posición (s) para un número en una cadena (lo mismo que hará la app)
@@ -257,4 +293,15 @@ if (process.env.LEJOS) {
   e.sort((a, b) => a - b);
   console.log(`Lejos (>${process.env.LEJOS} m, ${ex.size} calles escondidas): ${tot} números, estimados ${e.length}; mediana ${Math.round(e[e.length >> 1])} m, 90% <= ${Math.round(e[Math.floor(e.length * .9)])} m, dentro de 60 m ${Math.round(100 * e.filter(v => v <= 60).length / e.length)}%`);
   for (const r of Object.keys(porRonda)) { const a = porRonda[r].sort((p, q) => p - q); console.log(` ronda ${r}: ${a.length} · mediana ${Math.round(a[a.length >> 1])} m · <=60m ${Math.round(100 * a.filter(v => v <= 60).length / a.length)}%`); }
+}
+if (process.env.FALTAN) {
+  const R = +process.env.FALTAN; const m = new Map();
+  for (const x of CAD) { const p = puntoEn(x.g, x.g.largo / 2).p; const r = Math.hypot(p[0] + 60, p[1] + 90); if (r > R) continue; const e = m.get(x.k) || { si: 0, no: 0, nombre: CALLES.get(x.k).nombre, r }; if (x.A) e.si += x.g.largo; else e.no += x.g.largo; e.r = Math.min(e.r, r); m.set(x.k, e); }
+  const f = [...m.values()].filter(e => e.no > 30).sort((a, b) => b.no - a.no);
+  console.log(`Radio ${R} m: ${m.size} calles, ${f.length} con tramos sin altura`);
+  f.forEach(e => console.log(`${Math.round(e.no)} m sin / ${Math.round(e.si)} m con · ${Math.round(e.r)} m · ${e.nombre}`));
+}
+if (process.env.COBER) {
+  const NO = /acceso|salida|estacionamiento|gnc|nafta|^pasaje [a-h]$|escalera|sendero|mirador|rotonda|ascenso|peatones|solo buses|puente/i;
+  for (const R of [1000, 1500, 2000, 2500]) { let si = 0, tot = 0, cs = new Set(), cc = new Set(); for (const x of CAD) { const n = CALLES.get(x.k).nombre; if (NO.test(n)) continue; const p = puntoEn(x.g, x.g.largo / 2).p; if (Math.hypot(p[0] + 60, p[1] + 90) > R) continue; tot += x.g.largo; cs.add(x.k); if (x.A) { si += x.g.largo; cc.add(x.k); } } console.log(`hasta ${R} m de la plaza: ${Math.round(100 * si / tot)}% de los metros de calle, ${cc.size}/${cs.size} calles`); }
 }
