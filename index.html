@@ -846,7 +846,7 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 </div>
 
 <div id="map"></div>
-<div class="ver-app" id="verApp">v87</div>
+<div class="ver-app" id="verApp">v88</div>
 <div class="aviso-ubicacion" id="aviso">Buscando tu ubicación...</div>
 <div class="aviso-medir" id="avisoMedir">📏 Tocá dos puntos en el mapa</div>
 <div class="velocimetro" id="velocimetro"><span class="num" id="velocidadNum">0</span> km/h</div>
@@ -1428,6 +1428,11 @@ for(const d of _dirIdx.l){const r1=puntuarCalle(Q,d.N,true),r2=puntuarCalle(d.N,
 if(!r1||r1.sc===undefined||!r2||r2.sc===undefined)continue;
 const sc=r1.sc+r2.sc;if(!mejor||sc>mejor.sc)mejor={sc,v:d.v}}
 return mejor?mejor.v:null}
+function avisar(m){try{mostrarNotificacion(m,'aviso',4500)}catch(e){console.warn(m)}}
+function precDir(d,num){if(!d)return'Número no encontrado';const dif=Math.abs(d.numero-num);
+if(dif===0)return d.exacto?'Numeración exacta':'Numeración aproximada';
+if(dif<=100)return`Aproximada (altura más cercana: ${d.numero})`;
+return`No existe esa altura en el mapa · la más cercana es ${d.numero}`}
 function buscarDireccionRapido(calle,num){
 let arr=null;
 const c=buscarCalleExacta(calle);
@@ -1612,9 +1617,9 @@ const sc=a.sc+b.sc;if(!mejor||sc>mejor.sc)mejor={sc,cA:a.c,cB:b.c}}
 return mejor||{cA:A[0].c,cB:B[0].c}}
 function mostrarCuadra(p){
 const A=buscarCalles(p.calle,5),D=buscarCalles(p.desde,5),H=buscarCalles(p.hasta,5);
-if(!A.length){alert(`No se encontró "${p.calle}"`);return false}
-if(!D.length){alert(`No se encontró "${p.desde}"`);return false}
-if(!H.length){alert(`No se encontró "${p.hasta}"`);return false}
+if(!A.length){avisar(`No se encontró "${p.calle}"`);return false}
+if(!D.length){avisar(`No se encontró "${p.desde}"`);return false}
+if(!H.length){avisar(`No se encontró "${p.hasta}"`);return false}
 const r=resolverTramoListas(A.map(o=>o.c),D.map(o=>o.c),H.map(o=>o.c));
 if(!r.ok){mostrarNotificacion('No pude ubicar esa cuadra ('+r.motivo+'). Te muestro la calle completa.','aviso',5000);mostrarCalle(A[0].c);return true}
 limpiarBusqueda();
@@ -1635,11 +1640,11 @@ marcadorCalle=L.marker([c.lat,c.lng],{icon:L.divIcon({className:'punto-calle',ic
 map.fitBounds(L.featureGroup(l).getBounds(),{padding:[50,50]});
 ultimaBusqueda={texto:c.nombreOriginal,lat:c.lat,lng:c.lng};mostrarBotonIr(c.lat,c.lng,c.nombreOriginal);
 }
-function mostrarDireccion(c,d){
+function mostrarDireccion(c,d,num){
 limpiarBusqueda();
 const l=c.tramos.map(t=>L.polyline(t,{color:'#ef4444',weight:4,opacity:.6,lineCap:'round',lineJoin:'round'}));
 trazoCalle=L.layerGroup(l).addTo(map);
-marcadorCalle=L.marker([d.lat,d.lng],{icon:L.divIcon({className:'punto-direccion',iconSize:[26,26],iconAnchor:[13,26]}),zIndexOffset:2000}).addTo(map).bindPopup(`<strong>📍 ${d.calleOriginal} ${d.numero}</strong><br><small>Numeración ${d.exacto?'exacta':'aproximada'}</small>`).openPopup();
+marcadorCalle=L.marker([d.lat,d.lng],{icon:L.divIcon({className:'punto-direccion',iconSize:[26,26],iconAnchor:[13,26]}),zIndexOffset:2000}).addTo(map).bindPopup(`<strong>📍 ${d.calleOriginal} ${num!=null?num:d.numero}</strong><br><small>${precDir(d,num!=null?num:d.numero)}</small>`).openPopup();
 map.setView([d.lat,d.lng],18);
 ultimaBusqueda={texto:`${d.calleOriginal} ${d.numero}`,lat:d.lat,lng:d.lng};mostrarBotonIr(d.lat,d.lng,`${d.calleOriginal} ${d.numero}`);
 }
@@ -1649,7 +1654,7 @@ const lA=cA.tramos.map(t=>L.polyline(t,{color:'#ef4444',weight:6,opacity:.85,lin
 const lB=cB.tramos.map(t=>L.polyline(t,{color:'#3b82f6',weight:6,opacity:.85,lineCap:'round',lineJoin:'round'}));
 trazoCalle=L.layerGroup([...lA,...lB]).addTo(map);
 const inter=esquinas(cA,cB);
-if(!inter.length){alert(`No se encontró esquina entre "${cA.nombreOriginal}" y "${cB.nombreOriginal}"`);map.fitBounds(L.featureGroup([...lA,...lB]).getBounds(),{padding:[50,50]});return}
+if(!inter.length){avisar(`No se encontró esquina entre "${cA.nombreOriginal}" y "${cB.nombreOriginal}"`);map.fitBounds(L.featureGroup([...lA,...lB]).getBounds(),{padding:[50,50]});return}
 const uni=[];for(const i of inter)if(!uni.some(u=>Math.abs(u[0]-i[0])<.0002&&Math.abs(u[1]-i[1])<.0002))uni.push(i);
 const marcs=uni.map(([la,ln])=>L.marker([la,ln],{icon:L.divIcon({className:'punto-esquina',iconSize:[22,22]}),zIndexOffset:2000}).bindPopup(`<strong>📍 Esquina</strong><br>${cA.nombreOriginal} y ${cB.nombreOriginal}`));
 marcadorCalle=L.layerGroup(marcs).addTo(map);
@@ -1741,7 +1746,7 @@ h.push(`<div class="sug-item esquina" data-tipo="esquina"><div class="sug-emoji"
 else if(p.tipo==='direccion'){
 const c=buscarCalleExacta(p.calle);
 if(c){const d=buscarDireccionRapido(p.calle,p.numero);
-const prec=d?(d.exacto?'Numeración exacta':'Numeración aproximada'):'Número no encontrado';
+const prec=precDir(d,p.numero);
 h.push(`<div class="sug-item direccion" data-tipo="direccion"><div class="sug-emoji">🏠</div><div class="sug-texto"><strong>${c.nombreOriginal} ${p.numero}</strong><small>${prec}</small></div></div>`)}
 }
 else{
@@ -1769,8 +1774,9 @@ if(t==='barrio'){const b=_barriosRes[+it.dataset.i];if(b){mostrarBarrio(b);guard
 if(t==='parecido'){const x=_parecidos[+it.dataset.i];if(x){input.value=x.nombre;btnLimpiar.style.display='flex';renderizarSugerencias(x.nombre)}return}
 if(t==='esquina'){
 const {cA,cB}=resolverEsquina(p.calle1,p.calle2);
-if(!cA){alert(`No se encontró "${p.calle1}"`);return}
-if(!cB){alert(`No se encontró "${p.calle2}"`);return}
+if(!cA){avisar(`No se encontró "${p.calle1}"`);return}
+if(!cB){avisar(`No se encontró "${p.calle2}"`);return}
+if(cA===cB){avisar('Escribí dos calles distintas para buscar una esquina.');return}
 let dc=null;if(p.numero)dc=buscarDireccionRapido(p.calle1,p.numero)||buscarDireccionRapido(p.calle2,p.numero);
 mostrarInterseccion(cA,cB,p.numero,dc);
 const txt=`${cA.nombreOriginal} y ${cB.nombreOriginal}${p.numero?' '+p.numero:''}`;
@@ -1780,7 +1786,7 @@ input.value=txt;btnLimpiar.style.display='flex';ocultarSugerencias();input.blur(
 }
 else if(t==='direccion'){
 const c=buscarCalleExacta(p.calle),d=buscarDireccionRapido(p.calle,p.numero);
-if(d){mostrarDireccion(c,d);const txt=`${c.nombreOriginal} ${p.numero}`;
+if(d){mostrarDireccion(c,d,p.numero);if(Math.abs(d.numero-p.numero)>100)avisar(`${c.nombreOriginal} ${p.numero} no está en el mapa. Te muestro la altura ${d.numero}.`);const txt=`${c.nombreOriginal} ${p.numero}`;
 guardarEnHistorial(txt,'direccion',d.lat,d.lng,txt);input.value=txt}
 else{mostrarCalle(c);guardarEnHistorial(c.nombreOriginal,'calle',c.lat,c.lng,c.nombreOriginal);input.value=c.nombreOriginal}
 btnLimpiar.style.display='flex';ocultarSugerencias();input.blur();
@@ -1806,7 +1812,7 @@ btnLimpiar.addEventListener('click',()=>{borrarTodoBusqueda();input.value='';btn
 document.addEventListener('click',e=>{if(!e.target.closest('.buscador'))ocultarSugerencias()});
 btnVoz.addEventListener('click',()=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){alert('Tu navegador no soporta búsqueda por voz.');return}
+if(!SR){avisar('Tu navegador no soporta búsqueda por voz.');return}
 const r=new SR();r.lang='es-AR';r.interimResults=false;r.maxAlternatives=1;
 r.onstart=()=>{btnVoz.classList.add('grabando');mostrarNotificacion('🎤 Escuchando...','info',5000)};
 r.onend=()=>btnVoz.classList.remove('grabando');
@@ -2432,7 +2438,7 @@ cerrarSplash();
 
 /* BOTONES */
 document.getElementById('btnBus').addEventListener('click',()=>{if(!destinoActual)return;BUS.planificar(destinoActual.lat,destinoActual.lng,destinoActual.nombre)});
-document.getElementById('btnCentrar').addEventListener('click',()=>{if(!posicionUsuario){alert('Todavía no se detectó tu ubicación.');return}seguirUsuario(!siguiendo,17);mostrarNotificacion(siguiendo?'🧭 Siguiendo tu ubicación en tiempo real':'📍 Seguimiento desactivado','info',1800)});
+document.getElementById('btnCentrar').addEventListener('click',()=>{if(!posicionUsuario){avisar('Todavía no se detectó tu ubicación.');return}seguirUsuario(!siguiendo,17);mostrarNotificacion(siguiendo?'🧭 Siguiendo tu ubicación en tiempo real':'📍 Seguimiento desactivado','info',1800)});
 document.getElementById('btnCompartir').addEventListener('click',()=>{
 if(!ultimaBusqueda)return;
 const u=`https://www.google.com/maps?q=${ultimaBusqueda.lat},${ultimaBusqueda.lng}`;
@@ -2634,7 +2640,7 @@ document.getElementById('btnAgregarDesdeLista').addEventListener('click',()=>{ce
 function abrirModalLugar(){document.getElementById('inputNombreLugar').value='';document.getElementById('modalLugar').classList.add('activo');setTimeout(()=>document.getElementById('inputNombreLugar').focus(),100)}
 function cerrarModalLugar(){document.getElementById('modalLugar').classList.remove('activo')}
 function confirmarGuardarLugar(){
-const n=document.getElementById('inputNombreLugar').value.trim();if(!n){alert('Poné un nombre');return}
+const n=document.getElementById('inputNombreLugar').value.trim();if(!n){avisar('Poné un nombre');return}
 const c=map.getCenter();
 misLugares.push({nombre:n,lat:c.lat,lng:c.lng,fecha:new Date().toLocaleDateString('es-AR')});
 guardarLugaresS();pintarLugares();cerrarModalLugar();
@@ -2647,8 +2653,8 @@ let rutaLineas=null,marcadorDestino=null,modoTransporte='auto',autoRecalcActivo=
 let ultimaPosRecalc=null,recalculoEnProgreso=false,coordsRuta=[],distanciaMinRecalc=30;
 const iconoDest=L.divIcon({className:'',html:'<div style="width:34px;height:34px;background:#ef4444;border:4px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 4px 12px rgba(239,68,68,.6);display:flex;align-items:center;justify-content:center;font-size:17px;"><span style="transform:rotate(45deg);">🏁</span></div>',iconSize:[34,34],iconAnchor:[17,34]});
 document.getElementById('btnIr').addEventListener('click',()=>{
-if(!destinoActual){alert('Primero buscá una calle');return}
-if(!posicionUsuario){alert('Todavía no se detectó tu ubicación');return}
+if(!destinoActual){avisar('Primero buscá una calle');return}
+if(!posicionUsuario){avisar('Todavía no se detectó tu ubicación');return}
 calcularRuta(posicionUsuario[0],posicionUsuario[1],destinoActual.lat,destinoActual.lng,destinoActual.nombre,false);
 });
 function cambiarModo(m){modoTransporte=m;
@@ -3000,7 +3006,7 @@ map.setView([l.lat,l.lng],Math.max(map.getZoom(),16),{animate:true});map.panBy([
 document.getElementById('ficha').classList.add('activo')}
 function cerrarFicha(){document.getElementById('ficha').classList.remove('activo');if(marcadorSel){map.removeLayer(marcadorSel);marcadorSel=null}lugarFicha=null}
 map.on('click',()=>{if(lugarFicha)cerrarFicha()});
-document.getElementById('fIr').addEventListener('click',()=>{const l=lugarFicha;if(!l)return;if(!posicionUsuario){alert('Todavía no se detectó tu ubicación.');return}
+document.getElementById('fIr').addEventListener('click',()=>{const l=lugarFicha;if(!l)return;if(!posicionUsuario){avisar('Todavía no se detectó tu ubicación.');return}
 mostrarBotonIr(l.lat,l.lng,l.nombre);cerrarFicha();calcularRuta(posicionUsuario[0],posicionUsuario[1],l.lat,l.lng,l.nombre,false)});
 document.getElementById('fBus').addEventListener('click',()=>{const l=lugarFicha;if(!l)return;cerrarFicha();BUS.planificar(l.lat,l.lng,l.nombre)});
 document.getElementById('fCompartir').addEventListener('click',()=>{const l=lugarFicha;if(!l)return;
@@ -3158,7 +3164,7 @@ u=u.trim().replace(/\/+$/,'');try{localStorage.setItem('salta_vivo_url',u)}catch
 iniciarVivo(ref);vistaLinea(ref)}
 function iniciarVivo(ref){detenerVivo();vivoRef=ref;if(!capaVivo)capaVivo=L.layerGroup().addTo(map);
 actualizarVivo();vivoTimer=setInterval(()=>{if(document.visibilityState==='visible'&&(++tickVivo%(1+fallosVivo))===0)actualizarVivo()},5000)}
-function detenerVivo(){clearInterval(vivoTimer);vivoTimer=null;vivoRef=null;if(window.BUS&&regVivo)BUS.limpiar(regVivo);if(capaVivo)capaVivo.clearLayers();vivoMarcas={}}
+function detenerVivo(){clearInterval(vivoTimer);vivoTimer=null;vivoRef=null;try{estadoVivo('')}catch(e){}if(window.BUS&&regVivo)BUS.limpiar(regVivo);if(capaVivo)capaVivo.clearLayers();vivoMarcas={}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&vivoRef)actualizarVivo()});
 
 let tickVivo=0,fallosVivo=0;

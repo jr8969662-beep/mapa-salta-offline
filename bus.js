@@ -299,9 +299,9 @@ trans.filter(t=>sal.length<4&&(t.costo<mejor-3||!sal.length||t.costo<mejor+12)).
 /* quitar variantes casi iguales de la misma línea (misma ref) */
 const vr=new Set();sal=sal.filter(x=>{const k=x.legs.map(l=>refDeCod(l.cod)||l.cod).join('+');if(vr.has(k))return false;vr.add(k);return true});
 sal.sort((p,q)=>p.costo-q.costo);
-return{opciones:sal,aPie:directo<=1500?directo:null}}
+return{opciones:sal,aPie:directo<=3000?directo:null}}
 async function planificar(lat,lng,nombre){
-const o=posicionUsuario||null;
+const o=posicionUsuario||null;try{if(typeof cerrarHojaLineas==='function')cerrarHojaLineas()}catch(e){}
 abrir('🚌 Cómo llegar en colectivo','plan');
 $('bsCuerpo').innerHTML='<div class="bs-nota">Calculando las mejores combinaciones…</div>';
 try{await cargarRB()}catch(e){$('bsCuerpo').innerHTML='<div class="bs-nota">No se pudieron cargar los recorridos.</div>';return}
@@ -320,7 +320,7 @@ function pintarPlan(){
 const P=selPlan;if(!P)return;const R=P.R;let h='';
 if(!P.usuario)h+='<div class="bs-nota">No tengo tu ubicación: calculo desde el centro del mapa.</div>';
 h+=`<div class="bs-sub" style="margin:2px 0 4px">Hasta <b>${esc(P.nombre)}</b></div>`;
-if(R.aPie!=null&&R.aPie<1200)h+=`<div class="bs-card"><div class="bs-op"><div class="t"><b>🚶 Caminando</b><div class="bs-sub">${mTxt(R.aPie)} en línea recta</div></div><div class="m">${minTxt(R.aPie*1.25/CAMINA)}</div></div></div>`;
+if(R.aPie!=null&&R.aPie<2500)h+=`<div class="bs-card"><div class="bs-op"><div class="t"><b>🚶 Caminando</b><div class="bs-sub">${mTxt(R.aPie)} en línea recta</div></div><div class="m">${minTxt(R.aPie*1.25/CAMINA)}</div></div></div>`;
 if(!R.opciones.length)h+='<div class="bs-card">No encontré un colectivo que te acerque a menos de 800 m de ese lugar. Probá con "Cómo llegar" para ir en auto o a pie.</div>';
 else h+=R.opciones.map((op,i)=>cardPlan(op,i)).join('');
 h+='<div class="bs-nota">Tiempo total estimado = caminata + espera + viaje. Tocá una opción para ver los pasos en el mapa.</div>';
@@ -376,10 +376,16 @@ finally{ocupado=false}}
 async function refrescarProx(){
 const P=selPlan;if(!P||vista!=='plan')return;
 try{const cods=[...new Set(P.R.opciones.flatMap(o=>o.legs.slice(0,1).map(l=>l.cod)))];if(!cods.length)return;
-const data=await traerBuses(cods);
-P.R.opciones.forEach((op,i)=>{const e=etaParada(op.legs[0].cod,op.legs[0].a,data);const el=$('bsProx'+i);
-if(el)el.innerHTML='🕒 '+(e?(e.llegando?'Llegando a la parada':'Próximo en ≈ '+Math.max(1,Math.round(e.min))+' min'):'Sin colectivos en camino');
-const t=$('bsTot'+i);if(t&&e)t.textContent=minTxt(op.costo-7+(e.llegando?0:Math.max(0,e.min-op.w1/CAMINA)))})}catch(e){}}
+const data=await traerBuses(cods);if(selPlan!==P||vista!=='plan')return;
+/* espera real: solo cuenta si el colectivo llega en menos de 60 min (si no, es uno que recién empieza la vuelta) */
+P.R.opciones.forEach(op=>{const e=etaParada(op.legs[0].cod,op.legs[0].a,data);op._e=(e&&(e.llegando||e.min<=60))?e:null;
+op._tot=op._e?op.costo-7+(op._e.llegando?0:Math.max(0,op._e.min-op.w1/CAMINA)):op.costo+15});
+const antes=P.R.opciones.map(o=>o.key||o.legs[0].cod).join();
+P.R.opciones.sort((x,y)=>x._tot-y._tot);
+if(P.R.opciones.map(o=>o.key||o.legs[0].cod).join()!==antes){P.sel=-1;_pp()}
+P.R.opciones.forEach((op,i)=>{const el=$('bsProx'+i);
+if(el)el.innerHTML='🕒 '+(op._e?(op._e.llegando?'Llegando a la parada':'Próximo en ≈ '+Math.max(1,Math.round(op._e.min))+' min'):'Ningún colectivo cerca en este momento');
+const t=$('bsTot'+i);if(t)t.textContent=minTxt(op._tot)})}catch(e){}}
 const _pp=pintarPlan;pintarPlan=function(){_pp();setTimeout(refrescarProx,0)};
 
 /* ---------- 4) avisos ---------- */
