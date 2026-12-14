@@ -5,7 +5,7 @@
 // Cambiar también el texto de <div id="verApp"> en index.html
 // ============================================
 
-const VERSION = 'v92';
+const VERSION = 'v93';
 const CACHE_APP = 'salta-app-' + VERSION;
 // FIJO: index.html usa este nombre para descargar/borrar teselas. No lo ligues a VERSION.
 const CACHE_TILES = 'salta-tiles-v15';
@@ -39,6 +39,7 @@ const APP_URLS = [
     './data/lugares_extra.geojson',
     './data/lugares_nuevos.geojson',
     './data/lugares_usuario.geojson',
+    './data/lugares_oficinas.geojson',
     './lib/leaflet.css',
     './lib/leaflet.js',
     './lib/leaflet-rotate.js',
