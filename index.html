@@ -846,7 +846,7 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 </div>
 
 <div id="map"></div>
-<div class="ver-app" id="verApp">v93</div>
+<div class="ver-app" id="verApp">v94</div>
 <div class="aviso-ubicacion" id="aviso">Buscando tu ubicación...</div>
 <div class="aviso-medir" id="avisoMedir">📏 Tocá dos puntos en el mapa</div>
 <div class="velocimetro" id="velocimetro"><span class="num" id="velocidadNum">0</span> km/h</div>
@@ -2896,7 +2896,8 @@ const ks=(await caches.keys()).filter(k=>k.startsWith('salta-app-'));
 for(const k of ks){const c=await caches.open(k);const okT=await Promise.all(['./index.html','./bus.js','./lib/leaflet.js','./data/calles.geojson'].map(u=>c.match(u)));if(okT.every(Boolean))return{ok:true,ver:k.replace('salta-app-','')}}
 return{ok:false,motivo:'Todavía se está guardando. Dejala abierta un minuto con internet.'}}catch(e){return{ok:false,motivo:''}}}
 async function pintarEstadoApp(){const el=document.getElementById('moApp');if(!el)return;const e=await estadoAppGuardada();
-el.style.color=e.ok?'#15803d':'#b45309';el.textContent=e.ok?`✓ App guardada en el celular: abre sin internet (${e.ver})`:`⚠ ${e.motivo||'La app todavía no está guardada.'}`}
+el.style.color=e.ok?'#15803d':'#b45309';el.textContent=e.ok?`✓ App guardada en el celular: abre sin internet (${e.ver})`:`⚠ ${e.motivo||'La app todavía no está guardada.'}`;
+const fe=edadFotoTxt();if(fe){const d=document.createElement('div');d.style.cssText='font-weight:500;color:#475569;margin-top:4px';d.textContent=`🚌 Última ubicación de colectivos guardada: ${fe}`;el.appendChild(d)}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 async function actualizarEstadoOffline() {
     pintarEstadoApp();
@@ -3241,7 +3242,29 @@ let tickVivo=0,fallosVivo=0;
 const vivoPrev={};
 async function pedirVivo(cods){const base=urlVivo().replace(/\/+$/,'');const out={};
 for(let i=0;i<cods.length;i+=40){const r=await fetch(`${base}/vivo?l=${cods.slice(i,i+40).join(',')}`,{cache:'no-store'});
-if(!r.ok)throw new Error('http '+r.status);Object.assign(out,await r.json())}return out}
+if(!r.ok)throw new Error('http '+r.status);Object.assign(out,await r.json())}guardarFotoVivo(out);return out}
+/* FOTO DE LOS COLECTIVOS: con internet se guarda la última ubicación de cada línea,
+   para poder verla después sin internet (con la hora en que se guardó). */
+const FOTO_KEY='salta_vivo_foto';let FOTO=null,_fotoTimer=null;
+function leerFoto(){if(FOTO)return FOTO;try{FOTO=JSON.parse(localStorage.getItem(FOTO_KEY)||'{}')}catch(e){FOTO={}}return FOTO}
+function guardarFotoVivo(data){try{const F=leerFoto(),t=Date.now();
+for(const cod in data){const d=data[cod];if(!d||!Array.isArray(d.posiciones))continue;
+F[cod]={t,p:d.posiciones.filter(b=>b.latitud!=null&&b.longitud!=null).map(b=>({latitud:+b.latitud.toFixed(5),longitud:+b.longitud.toFixed(5),interno:b.interno,orientacion:b.orientacion||0,proximaParada:b.proximaParada||'',vehiculoRampa:!!b.vehiculoRampa}))}}
+clearTimeout(_fotoTimer);_fotoTimer=setTimeout(()=>{try{localStorage.setItem(FOTO_KEY,JSON.stringify(F))}catch(e){}},1500)}catch(e){}}
+function haceTxt(t){const m=Math.round((Date.now()-t)/60000);return m<1?'hace menos de 1 min':m<60?`hace ${m} min`:m<1440?`hace ${Math.floor(m/60)} h ${m%60?m%60+' min':''}`.trim():`hace ${Math.floor(m/1440)} día${m>=2880?'s':''}`}
+function horaTxt(t){return new Date(t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}
+const FOTO_MAX=12*3600e3;
+function fotoDe(cods){const F=leerFoto();let t=0;const out=[];cods.forEach(cod=>{const f=F[cod];if(!f||Date.now()-f.t>FOTO_MAX)return;t=Math.max(t,f.t);f.p.forEach(b=>out.push({cod,b,t:f.t}))});return{t,lista:out}}
+// Guardado automático de TODAS las líneas mientras hay internet (al abrir y cada 3 min con la app abierta)
+let _fotoTodas=0;
+async function guardarTodasLasLineas(forzar){if(!REDBUS||!REDBUS.lineas)return;if(!navigator.onLine)return;
+if(!forzar&&Date.now()-_fotoTodas<170000)return;_fotoTodas=Date.now();
+try{await pedirVivo(REDBUS.lineas.map(a=>a[0]))}catch(e){_fotoTodas=0}}
+setTimeout(()=>guardarTodasLasLineas(),9000);
+setInterval(()=>{if(document.visibilityState==='visible')guardarTodasLasLineas()},60000);
+window.addEventListener('online',()=>setTimeout(()=>guardarTodasLasLineas(true),3000));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')guardarTodasLasLineas()});
+function edadFotoTxt(){const F=leerFoto();let t=0;for(const k in F)t=Math.max(t,F[k].t);return t?`${horaTxt(t)} (${haceTxt(t)})`:''}
 function busQuieto(id,b){const k=b.latitud.toFixed(5)+','+b.longitud.toFixed(5),p=vivoPrev[id],t=Date.now();
 if(!p||p.k!==k){vivoPrev[id]={k,t};return 0}return Math.round((t-p.t)/1000)}
 function iconoBus(b,color,txt,quieto){return L.divIcon({className:'bus-vivo-icon',html:`<div class="bus-vivo${quieto?' quieto':''}" style="--bc:${color}"><span class="bf" style="transform:rotate(${b.orientacion||0}deg)"></span>${escHtml(txt)}${b.vehiculoRampa?'<span class="br">♿</span>':''}</div>`,iconSize:[38,38],iconAnchor:[19,19]})}
@@ -3267,7 +3290,11 @@ if(!regCerca)regCerca=BUS.nuevoRegistro(capaCerca);
 BUS.pintar(regCerca,lista.map(({b,cod})=>({id:cod+'-'+b.interno,cod,b,color:'#2563eb',txt:etiquetaCod(cod).split(' ')[0]})));
 const hora=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const t=document.getElementById('cercaTxt');if(t)t.innerHTML=lista.length?`<b>● EN VIVO</b> · ${lista.length} colectivo${lista.length>1?'s':''} a menos de 1,5 km · más cercano: <b>${escHtml(etiquetaCod(lista[0].cod))}</b> a ${Math.round(lista[0].dist)} m · ${hora}`:`<b>● EN VIVO</b> · Ningún colectivo a menos de 1,5 km · ${hora}`;
-}catch(e){fallosCerca=Math.min(fallosCerca+1,4);const t=document.getElementById('cercaTxt');if(t)t.textContent='⚠️ Sin conexión con el servidor en vivo. Reintentando…'}finally{cercaCargando=false}}
+}catch(e){fallosCerca=Math.min(fallosCerca+1,4);const t=document.getElementById('cercaTxt');
+try{const me=posicionUsuario;const f=fotoDe(REDBUS.lineas.map(a=>a[0]));const l2=f.lista.map(x=>({...x,dist:haversine(me[0],me[1],x.b.latitud,x.b.longitud)})).filter(x=>x.dist<=1500).sort((a,b)=>a.dist-b.dist);
+if(f.t){if(!regCerca)regCerca=BUS.nuevoRegistro(capaCerca);BUS.pintar(regCerca,l2.map(({b,cod})=>({id:cod+'-'+b.interno,cod,b,color:'#64748b',txt:etiquetaCod(cod).split(' ')[0]})));
+if(t)t.innerHTML=`<b>📴 SIN INTERNET</b> · Última ubicación guardada a las ${horaTxt(f.t)} (${haceTxt(f.t)}) · ${l2.length} colectivo${l2.length!==1?'s':''} cerca en ese momento, en gris`;return}}catch(_){}
+if(t)t.textContent=navigator.onLine?'⚠️ Sin conexión con el servidor en vivo. Reintentando…':'📴 Sin internet y sin ubicaciones guardadas. Abrí la app con internet antes de salir.'}finally{cercaCargando=false}}
 async function actualizarVivo(){
 const ref=vivoRef;if(!ref||vivoCargando)return;const cods=codigosVivo(ref);if(!cods.length)return;
 vivoCargando=true;
@@ -3282,7 +3309,14 @@ if(!regVivo)regVivo=BUS.nuevoRegistro(capaVivo);
 BUS.pintar(regVivo,lista);
 const n=lista.length,hora=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 estadoVivo(n?`<b>● EN VIVO</b> · ${n} colectivo${n>1?'s':''}: ${n-cong-par} en movimiento${par?`, ${par} detenido${par>1?'s':''}`:''}${cong?`, ${cong} con señal congelada ⚠️`:''} · actualizado ${hora}`:`<b>● EN VIVO</b> · Ningún colectivo de esta línea está transmitiendo su ubicación ahora (puede no estar en servicio a esta hora o no tener el GPS conectado) · ${hora}`);
-}catch(e){fallosVivo=Math.min(fallosVivo+1,4);estadoVivo('⚠️ No se pudo conectar con el servidor en vivo. Reintentando…');console.warn('vivo',e)}
+}catch(e){fallosVivo=Math.min(fallosVivo+1,4);
+const f=fotoDe(cods);
+if(f.lista.length){if(!regVivo)regVivo=BUS.nuevoRegistro(capaVivo);
+BUS.pintar(regVivo,f.lista.map(({cod,b})=>({id:cod+'-'+b.interno,cod,b,color:'#64748b',txt:String(b.interno)})));
+if(window._avisoFoto!==ref+f.t){window._avisoFoto=ref+f.t;try{mostrarNotificacion(`📴 Sin internet: colectivos de la ${ref} como estaban a las ${horaTxt(f.t)} (${haceTxt(f.t)})`,'aviso',6000)}catch(_){}}
+estadoVivo(`<b>📴 SIN INTERNET</b> · Última ubicación guardada a las <b>${horaTxt(f.t)}</b> (${haceTxt(f.t)}): ${f.lista.length} colectivo${f.lista.length>1?'s':''}, en gris. Desde entonces ya se movieron. Se actualiza solo cuando vuelva la señal.`)}
+else{if(regVivo)BUS.limpiar(regVivo);estadoVivo(navigator.onLine?'⚠️ No se pudo conectar con el servidor en vivo. Reintentando…':'<b>📴 SIN INTERNET</b> · No hay ubicaciones guardadas de esta línea (o son de hace más de 12 horas). La próxima vez abrí la app con internet antes de salir y se guardan solas.')}
+console.warn('vivo',e)}
 finally{vivoCargando=false}}
 cargarRedbus();
 
