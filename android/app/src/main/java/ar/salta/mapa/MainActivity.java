@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     static final String CANAL = "avisos";
     WebView web;
     GeolocationPermissions.Callback geoCb;
+    boolean reintentoCache = false;
     String geoOrigin;
 
     @Override
@@ -72,6 +73,16 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame() && !reintentoCache) {
+                    // Sin internet: se vuelve a abrir usando lo guardado en el celular
+                    reintentoCache = true;
+                    final WebView wv = v;
+                    wv.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+                    wv.loadUrl(URL);
+                    // luego se vuelve al modo normal, así los colectivos en vivo y las actualizaciones siguen andando
+                    wv.postDelayed(new Runnable() { public void run() { wv.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT); } }, 5000);
+                    return;
+                }
                 if (r.isForMainFrame()) {
                     v.loadData("<html><body style='font-family:sans-serif;text-align:center;padding:40px'>"
                         + "<h2>Sin conexi&oacute;n</h2><p>La primera vez hace falta internet para descargar el mapa. "

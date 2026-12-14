@@ -846,7 +846,7 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 </div>
 
 <div id="map"></div>
-<div class="ver-app" id="verApp">v91</div>
+<div class="ver-app" id="verApp">v92</div>
 <div class="aviso-ubicacion" id="aviso">Buscando tu ubicación...</div>
 <div class="aviso-medir" id="avisoMedir">📏 Tocá dos puntos en el mapa</div>
 <div class="velocimetro" id="velocimetro"><span class="num" id="velocidadNum">0</span> km/h</div>
@@ -965,6 +965,7 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 <div><span>Espacio</span><strong id="moEspacio">–</strong></div>
 <div><span>Actualizado</span><strong id="moFecha">–</strong></div>
 </div>
+<p class="mo-app" id="moApp" style="margin:10px 0 0;font-size:.9em;font-weight:600"></p>
 <p class="mo-nota">Funciona en modo avión. Se renueva solo cada 30 días cuando estás con WiFi.</p>
 <div class="mo-acciones" id="botonesOffline">
 <button class="mo-btn mo-btn-pri" id="btnIniciarOffline" onclick="iniciarDescargaOffline()">Descargar</button>
@@ -2857,7 +2858,18 @@ function fmtNum(n){return n.toLocaleString('es-AR')}
 function fmtTiempo(seg){seg=Math.max(0,Math.round(seg));return seg<60?`${seg} s`:`${Math.floor(seg/60)} min ${String(seg%60).padStart(2,'0')} s`}
 let _descargaOffline=null;
 function pintarAnillo(pct,clase){const a=document.getElementById('moAnillo');a.style.setProperty('--p',pct);a.className='mo-anillo'+(clase?' '+clase:'');document.getElementById('moPct').textContent=pct+'%'}
+// ¿La app quedó guardada en el celular para abrir sin internet?
+async function estadoAppGuardada(){
+try{if(!('serviceWorker'in navigator)||!('caches'in window))return{ok:false,motivo:'Este navegador no permite guardar la app.'};
+const reg=await navigator.serviceWorker.getRegistration();if(!reg||!reg.active)return{ok:false,motivo:'Todavía se está guardando. Dejala abierta un minuto con internet.'};
+const ks=(await caches.keys()).filter(k=>k.startsWith('salta-app-'));
+for(const k of ks){const c=await caches.open(k);const okT=await Promise.all(['./index.html','./bus.js','./lib/leaflet.js','./data/calles.geojson'].map(u=>c.match(u)));if(okT.every(Boolean))return{ok:true,ver:k.replace('salta-app-','')}}
+return{ok:false,motivo:'Todavía se está guardando. Dejala abierta un minuto con internet.'}}catch(e){return{ok:false,motivo:''}}}
+async function pintarEstadoApp(){const el=document.getElementById('moApp');if(!el)return;const e=await estadoAppGuardada();
+el.style.color=e.ok?'#15803d':'#b45309';el.textContent=e.ok?`✓ App guardada en el celular: abre sin internet (${e.ver})`:`⚠ ${e.motivo||'La app todavía no está guardada.'}`}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 async function actualizarEstadoOffline() {
+    pintarEstadoApp();
     const estadoEl = document.getElementById('estadoOffline'), textoEl = document.getElementById('textoOffline');
     const btnBorrar = document.getElementById('btnBorrarTeselas'), btnIniciar = document.getElementById('btnIniciarOffline');
     if (_descargaOffline) return;

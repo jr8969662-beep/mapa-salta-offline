@@ -5,7 +5,7 @@
 // Cambiar también el texto de <div id="verApp"> en index.html
 // ============================================
 
-const VERSION = 'v91';
+const VERSION = 'v92';
 const CACHE_APP = 'salta-app-' + VERSION;
 // FIJO: index.html usa este nombre para descargar/borrar teselas. No lo ligues a VERSION.
 const CACHE_TILES = 'salta-tiles-v15';
@@ -60,13 +60,32 @@ function esFuente(url) {
     return url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 }
 
+// Sin estos la app no abre: si alguno no se pudo guardar, la versión nueva NO se instala
+// y sigue funcionando la anterior (que está completa).
+const ESENCIALES = ['./index.html', './bus.js', './lib/leaflet.js', './lib/leaflet.css',
+    './lib/leaflet-rotate.js', './lib/leaflet.markercluster.js', './data/calles.geojson'];
+
 self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_APP)
-            // allSettled: si un archivo falla (404, sin red) igual se instala el resto
-            .then((cache) => Promise.allSettled(APP_URLS.map((u) => cache.add(u))))
-            .then(() => self.skipWaiting())
-    );
+    event.waitUntil((async () => {
+        const cache = await caches.open(CACHE_APP);
+        const fallaron = [];
+        await Promise.all(APP_URLS.map(async (u) => {
+            try {
+                const r = await fetch(new Request(u, { cache: 'no-cache' }));
+                if (!r.ok) throw new Error('http ' + r.status);
+                await cache.put(u, r);
+            } catch (e) {
+                fallaron.push(u);
+                // Mala señal: se reusa la copia de la versión anterior, así no queda un hueco
+                const viejo = await caches.match(u, { ignoreSearch: true });
+                if (viejo) await cache.put(u, viejo);
+            }
+        }));
+        // Si falló algo esencial, se cancela: queda la versión anterior y se reintenta la próxima vez que haya internet
+        const falta = ESENCIALES.find((u) => fallaron.includes(u));
+        if (falta) { await caches.delete(CACHE_APP); throw new Error('No se pudo bajar ' + falta); }
+        await self.skipWaiting();
+    })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -173,16 +192,19 @@ self.addEventListener('fetch', (event) => {
 
     // Abrir la app (cache primero, así abre al instante y sin internet, aunque la URL traiga ?algo)
     if (event.request.mode === 'navigate') {
-        event.respondWith(
-            caches.match('./index.html', { ignoreSearch: true })
-                .then((enCache) => enCache || fetch(event.request))
-        );
+        event.respondWith((async () => {
+            const enCache = (await caches.match('./index.html', { ignoreSearch: true }))
+                || (await caches.match('./', { ignoreSearch: true }));
+            if (enCache) return enCache;
+            try { return await fetch(event.request); }
+            catch (e) { return new Response('<meta charset="utf-8"><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>Sin conexión</h2><p>Abrí la app una vez con internet para que se guarde en el celular.</p><p><a href="./">Reintentar</a></p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }
+        })());
         return;
     }
 
     // Archivos de la app y librerías
     event.respondWith(
-        caches.match(event.request).then((enCache) => {
+        caches.match(event.request).then((r) => r || caches.match(event.request, { ignoreSearch: true })).then((enCache) => {
             return enCache || fetch(event.request).then((enRed) => {
                 if (enRed.ok) {
                     const copia = enRed.clone();
