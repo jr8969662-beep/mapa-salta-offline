@@ -148,6 +148,13 @@ public class MainActivity extends Activity {
 
     /** Funciones nativas que la web puede usar (avisos de colectivos). */
     class Puente {
+        /** Versión instalada de la APK (la web la compara con la última publicada). */
+        @JavascriptInterface
+        public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (Exception e) { return ""; }
+        }
+
         @JavascriptInterface
         public void keepScreenOn(final boolean on) {
             runOnUiThread(new Runnable() { public void run() {

@@ -846,7 +846,7 @@ a.dl-tel{color:var(--azul);text-decoration:none;font-weight:600}[data-theme=dark
 </div>
 
 <div id="map"></div>
-<div class="ver-app" id="verApp">v95</div>
+<div class="ver-app" id="verApp">v96</div>
 <div class="aviso-ubicacion" id="aviso">Buscando tu ubicación...</div>
 <div class="aviso-medir" id="avisoMedir">📏 Tocá dos puntos en el mapa</div>
 <div class="velocimetro" id="velocimetro"><span class="num" id="velocidadNum">0</span> km/h</div>
@@ -3322,6 +3322,27 @@ console.warn('vivo',e)}
 finally{vivoCargando=false}}
 cargarRedbus();
 
+/* AVISO DE APK NUEVA: solo dentro de la app de Android. La página se actualiza sola,
+   pero la APK hay que reinstalarla; esto avisa cuando hay una versión nueva publicada. */
+function versionApk(){try{if(typeof AndroidApp==='undefined')return null;return(AndroidApp.version&&AndroidApp.version())||'1.1'}catch(e){return'1.1'}}
+function cmpVer(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
+async function revisarApkNueva(){const inst=versionApk();if(!inst)return;
+let ult=null;try{const r=await fetch('data/apk.json?x='+Date.now(),{cache:'no-store'});if(r.ok){ult=await r.json();try{localStorage.setItem('salta_apk_ult',JSON.stringify(ult))}catch(e){}}}catch(e){}
+if(!ult){try{ult=JSON.parse(localStorage.getItem('salta_apk_ult')||'null')}catch(e){}}
+if(!ult||!ult.version||cmpVer(ult.version,inst)<=0)return;
+try{const p=+localStorage.getItem('salta_apk_pospuesto_'+ult.version);if(p&&Date.now()-p<20*3600e3)return}catch(e){}
+if(document.getElementById('avisoApk'))return;
+const d=document.createElement('div');d.id='avisoApk';d.setAttribute('role','dialog');
+d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(var(--barra-alto,90px) + 12px);z-index:3000;background:#fff;color:#0f172a;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:14px 16px;font-size:15px;line-height:1.35';
+d.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start"><div style="font-size:24px">📲</div><div style="flex:1"><strong>Hay una versión nueva de la app (${escHtml(ult.version)})</strong><div style="color:#475569;font-size:13.5px;margin-top:3px">${escHtml(ult.novedades||'Trae mejoras de funcionamiento.')} Tenés la ${escHtml(inst)}.</div>
+<div style="display:flex;gap:8px;margin-top:10px"><button id="apkBajar" style="flex:1;background:#1e40af;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:700;font-size:14.5px">Descargar e instalar</button><button id="apkDespues" style="background:#f1f5f9;color:#0f172a;border:0;border-radius:10px;padding:10px 14px;font-size:14.5px">Después</button></div>
+<div style="color:#64748b;font-size:12px;margin-top:6px">Se instala encima: no perdés nada de lo guardado.</div></div></div>`;
+document.body.appendChild(d);
+d.querySelector('#apkBajar').onclick=()=>{if(!navigator.onLine){mostrarNotificacion('Necesitás internet para descargar la app nueva','aviso',3500);return}d.remove();location.href=ult.url};
+d.querySelector('#apkDespues').onclick=()=>{try{localStorage.setItem('salta_apk_pospuesto_'+ult.version,Date.now())}catch(e){}d.remove()};}
+setTimeout(revisarApkNueva,12000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(revisarApkNueva,3000)});
+
 /* SERVICE WORKER - Registro para modo OFFLINE */
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -3336,14 +3357,29 @@ if ('serviceWorker' in navigator) {
             console.error('❌ Error registrando SW:', err);
         });
     });
-    // Cuando una versión nueva toma el control, recargar una vez (solo si ya había una instalada)
+    // Cuando se descarga una actualización: si la app está a la vista, se avisa con un cartel
+    // (no se recarga sola para no cortar lo que estás haciendo); si está en segundo plano, se aplica sola.
     if (navigator.serviceWorker.controller) {
-        let recargado = false;
+        let avisado = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (recargado) return; recargado = true;
-            location.reload();
+            if (avisado) return; avisado = true;
+            if (document.visibilityState !== 'visible') { location.reload(); return; }
+            avisarActualizacion();
         });
     }
+}
+async function avisarActualizacion(){
+    let v='';try{const t=await fetch('sw.js',{cache:'no-store'}).then(r=>r.text());const m=t.match(/VERSION = '(v\d+)'/);if(m)v=m[1]}catch(e){}
+    if(document.getElementById('avisoAct'))return;
+    const d=document.createElement('div');d.id='avisoAct';d.setAttribute('role','status');
+    d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:3001;background:#1e40af;color:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:15px';
+    d.innerHTML=`<div style="font-size:22px">✨</div><div style="flex:1;line-height:1.3"><strong>Hay una actualización nueva${v?' ('+v+')':''}</strong><div style="font-size:13px;opacity:.9">Ya se descargó. Tocá para usarla.</div></div><button id="actAhora" style="background:#fff;color:#1e40af;border:0;border-radius:10px;padding:9px 12px;font-weight:700;font-size:14px">Actualizar</button><button id="actX" aria-label="Más tarde" style="background:transparent;color:#fff;border:0;font-size:20px;padding:4px 6px">✕</button>`;
+    document.body.appendChild(d);
+    d.querySelector('#actAhora').onclick=()=>location.reload();
+    d.querySelector('#actX').onclick=()=>{d.remove();
+        // se aplica sola la próxima vez que salgas de la app
+        document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')setTimeout(()=>location.reload(),300)},{once:true})};
+
 }
 
 </script>
